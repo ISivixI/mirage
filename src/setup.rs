@@ -15,7 +15,7 @@ pub struct SetupState {
 }
 
 const STEPS: usize = 7;
-const SIZE: Vec2 = Vec2::new(920.0, 650.0);
+pub const SIZE: Vec2 = Vec2::new(920.0, 650.0);
 
 fn titles(step: usize) -> (&'static str, &'static str) {
     match step {
@@ -34,17 +34,16 @@ pub fn show(app: &mut Mirage, ui: &mut Ui) {
     let full = ui.max_rect();
     let accent = design::accent(app.cfg.appearance.accent);
     let painter = ui.painter().clone();
-    painter.rect_filled(full, CornerRadius::ZERO, Color32::from_black_alpha(140));
-    ui.interact(full, Id::unique("setup-backdrop"), Sense::click());
-
-    let body = Rect::from_center_size(full.center(), SIZE);
-    design::window_body(&painter, body, 22);
+    // Setup has its own window, exactly this size.
+    let body = full;
+    painter.rect_filled(body, CornerRadius::ZERO, design::BG_BOTTOM);
+    design::gradient(&painter, body, design::BG_TOP, design::BG_BOTTOM);
 
     // Hero band.
     let hero = Rect::from_min_max(body.min + Vec2::splat(1.0), Pos2::new(body.right() - 1.0, body.top() + 150.0));
     {
         let p = painter.with_clip_rect(hero);
-        p.rect_filled(hero, CornerRadius { nw: 21, ne: 21, sw: 0, se: 0 }, design::HERO);
+        p.rect_filled(hero, CornerRadius::ZERO, design::HERO);
         design::gradient(&p, hero.shrink2(Vec2::new(0.0, 22.0)).translate(Vec2::new(0.0, 22.0)), design::HERO, Color32::from_rgb(228, 232, 246));
     }
     let (title, subtitle) = titles(app.setup.step);
@@ -112,7 +111,7 @@ pub fn show(app: &mut Mirage, ui: &mut Ui) {
     }
 }
 
-fn finish(app: &mut Mirage) {
+pub fn finish(app: &mut Mirage) {
     app.cfg.setup_done = true;
     app.cfg.setup_version = env!("CARGO_PKG_VERSION").to_string();
     app.setup.step = 0;

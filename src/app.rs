@@ -1443,13 +1443,7 @@ impl eframe::App for Mirage {
             let r = self.dock_window_rect();
             vec![[0, 0, r[2], r[3] + 1]]
         };
-        if !self.cfg.setup_done {
-            // First-run setup over everything; the real dock updates live behind it.
-            crate::control::close(self);
-            dock::show(self, ui);
-            crate::setup::show(self, ui);
-            self.set_region(whole);
-        } else if self.show_launchpad || lp_t > 0.001 {
+        if self.show_launchpad || lp_t > 0.001 {
             crate::control::close(self);
             self.set_region(whole);
             launchpad::show(self, ui, lp_t);
@@ -1501,6 +1495,36 @@ impl eframe::App for Mirage {
                     *cur = Some(r);
                     // Let the main loop apply it.
                     repaint_main.request_repaint();
+                }
+            });
+        }
+
+        if !self.cfg.setup_done {
+            // First-run setup in its own window; the dock updates live behind it.
+            let m = self.monitor;
+            let ppp = self.ppp();
+            let size = crate::setup::SIZE;
+            let pos = egui::pos2(
+                m.x as f32 / ppp + (m.w as f32 / ppp - size.x) / 2.0,
+                m.y as f32 / ppp + (m.h as f32 / ppp - size.y) / 2.0,
+            );
+            let builder = ViewportBuilder::default()
+                .with_title("Welcome to Mirage")
+                .with_icon(app_icon())
+                .with_inner_size(size)
+                .with_resizable(false)
+                .with_maximize_button(false)
+                .with_position(pos)
+                .with_transparent(false)
+                .with_decorations(true)
+                .with_taskbar(true)
+                .with_always_on_top()
+                .with_active(true);
+            ctx.show_viewport_immediate(ViewportId::from_hash_of("setup"), builder, |ui, _| {
+                if ui.input(|i| i.viewport().close_requested()) {
+                    crate::setup::finish(self);
+                } else {
+                    crate::setup::show(self, ui);
                 }
             });
         }
