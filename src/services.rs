@@ -645,14 +645,15 @@ fn spawn_system_thread(shared: Arc<Shared>, ctx: egui::Context, cmds: Receiver<S
             system::com_init_mta();
             let mut tick: u64 = 0;
             loop {
-                let mut want_radios = tick.is_multiple_of(3);
+                let mut want_radios = false;
                 let mut want_brightness = false;
                 // Apply commands, keeping only the latest slider values.
                 let first = cmds.recv_timeout(Duration::from_secs(2));
                 let mut batch = Vec::new();
                 match first {
                     Ok(c) => batch.push(c),
-                    Err(RecvTimeoutError::Timeout) => {}
+                    // Idle tick: poll the slow radios every third one, never mid-drag.
+                    Err(RecvTimeoutError::Timeout) => want_radios = tick.is_multiple_of(3),
                     Err(RecvTimeoutError::Disconnected) => break,
                 }
                 batch.extend(cmds.try_iter());
@@ -668,6 +669,7 @@ fn spawn_system_thread(shared: Arc<Shared>, ctx: egui::Context, cmds: Receiver<S
                             want_radios = true;
                         }
                         SysCmd::RefreshAll => {
+                            system::reset_brightness();
                             want_radios = true;
                             want_brightness = true;
                         }

@@ -4,11 +4,12 @@
 use windows::core::BOOL;
 use windows::Devices::Radios::{Radio, RadioKind, RadioState};
 use windows::Win32::Devices::Display::{
-    DestroyPhysicalMonitors, GetMonitorBrightness, GetNumberOfPhysicalMonitorsFromHMONITOR,
-    GetPhysicalMonitorsFromHMONITOR, SetMonitorBrightness, PHYSICAL_MONITOR,
+    DestroyPhysicalMonitors, GetNumberOfPhysicalMonitorsFromHMONITOR,
+    GetPhysicalMonitorsFromHMONITOR, GetVCPFeatureAndVCPFeatureReply, SetVCPFeature,
+    PHYSICAL_MONITOR,
 };
-use windows::Win32::Foundation::POINT;
-use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY};
+use windows::Win32::Foundation::{LPARAM, RECT};
+use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC, HMONITOR};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
 use windows::Win32::NetworkManagement::IpHelper::{GetAdaptersAddresses, GAA_FLAG_INCLUDE_GATEWAYS, IP_ADAPTER_ADDRESSES_LH};
@@ -59,42 +60,162 @@ pub fn set_mute(muted: bool) {
     }
 }
 
-fn with_primary_monitor<R>(f: impl FnOnce(windows::Win32::Foundation::HANDLE) -> Option<R>) -> Option<R> {
+// --- Brightness -----------------------------------------------------------
+//
+// External monitors: the DDC/CI "VCP" brightness code (0x10), sent to every monitor.
+// The high-level GetMonitorBrightness/SetMonitorBrightness API is skipped because many
+// monitors report a value through it but ignore changes. Laptop screens don't speak
+// DDC/CI, so they fall back to WMI.
+
+const VCP_BRIGHTNESS: u8 = 0x10;
+
+/// A physical monitor that answered a brightness query, with its maximum value.
+struct DdcMonitor {
+    handle: windows::Win32::Foundation::HANDLE,
+    max: u32,
+}
+
+enum Backend {
+    Unknown,
+    Ddc(Vec<DdcMonitor>, Vec<PHYSICAL_MONITOR>),
+    Wmi,
+    None,
+}
+
+thread_local! {
+    // Only the system thread touches brightness, so the handles stay on it.
+    static BACKEND: std::cell::RefCell<Backend> = const { std::cell::RefCell::new(Backend::Unknown) };
+}
+
+unsafe extern "system" fn collect_monitor(h: HMONITOR, _: HDC, _: *mut RECT, lp: LPARAM) -> BOOL {
+    let list = &mut *(lp.0 as *mut Vec<HMONITOR>);
+    list.push(h);
+    BOOL(1)
+}
+
+fn detect() -> Backend {
+    let mut hmons: Vec<HMONITOR> = Vec::new();
     unsafe {
-        let hm = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
-        let mut n = 0u32;
-        GetNumberOfPhysicalMonitorsFromHMONITOR(hm, &mut n).ok()?;
-        if n == 0 {
-            return None;
+        let _ = EnumDisplayMonitors(None, None, Some(collect_monitor), LPARAM(&mut hmons as *mut _ as isize));
+    }
+    let mut all: Vec<PHYSICAL_MONITOR> = Vec::new();
+    let mut ddc = Vec::new();
+    for hm in hmons {
+        unsafe {
+            let mut n = 0u32;
+            if GetNumberOfPhysicalMonitorsFromHMONITOR(hm, &mut n).is_err() || n == 0 {
+                continue;
+            }
+            let mut mons = vec![PHYSICAL_MONITOR::default(); n as usize];
+            if GetPhysicalMonitorsFromHMONITOR(hm, &mut mons).is_err() {
+                continue;
+            }
+            for m in &mons {
+                let (mut cur, mut max) = (0u32, 0u32);
+                // Monitors are slow and sometimes miss a request: try twice.
+                for _ in 0..2 {
+                    if GetVCPFeatureAndVCPFeatureReply(m.hPhysicalMonitor, VCP_BRIGHTNESS, None, &mut cur, Some(&mut max)) != 0 && max > 0 {
+                        ddc.push(DdcMonitor { handle: m.hPhysicalMonitor, max });
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(40));
+                }
+            }
+            all.extend(mons);
         }
-        let mut mons = vec![PHYSICAL_MONITOR::default(); n as usize];
-        GetPhysicalMonitorsFromHMONITOR(hm, &mut mons).ok()?;
-        let r = f(mons[0].hPhysicalMonitor);
-        let _ = DestroyPhysicalMonitors(&mons);
-        r
+    }
+    if !ddc.is_empty() {
+        return Backend::Ddc(ddc, all);
+    }
+    unsafe {
+        let _ = DestroyPhysicalMonitors(&all);
+    }
+    if wmi_get().is_some() {
+        Backend::Wmi
+    } else {
+        Backend::None
     }
 }
 
-/// Brightness 0..1 of the primary display over DDC/CI. None if the monitor doesn't support it.
-pub fn brightness() -> Option<f32> {
-    with_primary_monitor(|h| unsafe {
-        let (mut min, mut cur, mut max) = (0u32, 0u32, 0u32);
-        if GetMonitorBrightness(h, &mut min, &mut cur, &mut max) == 0 || max <= min {
-            return None;
+/// Forget the monitors (call when displays may have changed); the next query re-detects.
+pub fn reset_brightness() {
+    BACKEND.with(|b| {
+        if let Backend::Ddc(_, all) = &*b.borrow() {
+            unsafe {
+                let _ = DestroyPhysicalMonitors(all);
+            }
         }
-        Some((cur - min) as f32 / (max - min) as f32)
+        *b.borrow_mut() = Backend::Unknown;
+    });
+}
+
+fn with_backend<R>(f: impl FnOnce(&Backend) -> R) -> R {
+    BACKEND.with(|b| {
+        if matches!(*b.borrow(), Backend::Unknown) {
+            let d = detect();
+            *b.borrow_mut() = d;
+        }
+        f(&b.borrow())
     })
 }
 
+/// Brightness 0..1 (of the first monitor that supports it). None if no display can be dimmed.
+pub fn brightness() -> Option<f32> {
+    with_backend(|b| match b {
+        Backend::Ddc(mons, _) => mons.iter().find_map(|m| unsafe {
+            let (mut cur, mut max) = (0u32, 0u32);
+            (GetVCPFeatureAndVCPFeatureReply(m.handle, VCP_BRIGHTNESS, None, &mut cur, Some(&mut max)) != 0 && max > 0)
+                .then(|| cur.min(max) as f32 / max as f32)
+        }),
+        Backend::Wmi => wmi_get(),
+        _ => None,
+    })
+}
+
+/// Sets every dimmable display to `level` (0..1).
 pub fn set_brightness(level: f32) {
-    let _ = with_primary_monitor(|h| unsafe {
-        let (mut min, mut cur, mut max) = (0u32, 0u32, 100u32);
-        if GetMonitorBrightness(h, &mut min, &mut cur, &mut max) == 0 {
-            return None;
+    let level = level.clamp(0.0, 1.0);
+    with_backend(|b| match b {
+        Backend::Ddc(mons, _) => {
+            for m in mons {
+                let v = (m.max as f32 * level).round() as u32;
+                unsafe {
+                    if SetVCPFeature(m.handle, VCP_BRIGHTNESS, v) == 0 {
+                        // One retry: monitors drop commands that arrive too quickly.
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                        let _ = SetVCPFeature(m.handle, VCP_BRIGHTNESS, v);
+                    }
+                }
+            }
         }
-        let v = min + ((max - min) as f32 * level.clamp(0.0, 1.0)).round() as u32;
-        (SetMonitorBrightness(h, v) != 0).then_some(())
-    });
+        Backend::Wmi => wmi_set(level),
+        _ => {}
+    })
+}
+
+fn powershell(script: &str) -> Option<String> {
+    let mut cmd = std::process::Command::new("powershell.exe");
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", script]);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let out = cmd.output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+fn wmi_get() -> Option<f32> {
+    let s = powershell("(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1).CurrentBrightness")?;
+    s.lines().next()?.trim().parse::<f32>().ok().map(|v| (v / 100.0).clamp(0.0, 1.0))
+}
+
+fn wmi_set(level: f32) {
+    let pct = (level * 100.0).round() as u32;
+    let _ = powershell(&format!(
+        "Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods | Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{{Timeout=0; Brightness={pct}}}"
+    ));
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

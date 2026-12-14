@@ -420,7 +420,7 @@ pub struct Config {
     pub first_run_done: bool,
     /// The first-run setup has been completed (or skipped).
     pub setup_done: bool,
-    /// Mirage version that last ran setup; a new version shows setup again once.
+    /// Mirage version that last ran setup; a new feature version shows setup again once.
     pub setup_version: String,
     /// Settings format version, for one-time upgrades of older config files.
     pub version: u32,
@@ -499,7 +499,9 @@ impl Config {
             // v5: show setup once more so the new Clock step can be chosen.
             cfg.setup_done = false;
         }
-        if cfg.setup_version != env!("CARGO_PKG_VERSION") {
+        // Setup shows again for a new feature version (0.1 -> 0.2), not for bug fixes.
+        let minor = |v: &str| v.split('.').take(2).collect::<Vec<_>>().join(".");
+        if minor(&cfg.setup_version) != minor(env!("CARGO_PKG_VERSION")) {
             cfg.setup_done = false;
         }
         cfg.version = CONFIG_VERSION;
