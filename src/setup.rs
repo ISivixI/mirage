@@ -114,6 +114,7 @@ pub fn show(app: &mut Mirage, ui: &mut Ui) {
 
 fn finish(app: &mut Mirage) {
     app.cfg.setup_done = true;
+    app.cfg.setup_version = env!("CARGO_PKG_VERSION").to_string();
     app.setup.step = 0;
 }
 

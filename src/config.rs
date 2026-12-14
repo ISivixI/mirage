@@ -420,6 +420,8 @@ pub struct Config {
     pub first_run_done: bool,
     /// The first-run setup has been completed (or skipped).
     pub setup_done: bool,
+    /// Mirage version that last ran setup; a new version shows setup again once.
+    pub setup_version: String,
     /// Settings format version, for one-time upgrades of older config files.
     pub version: u32,
     /// Taskbar auto-hide state before Mirage changed it, kept so a crash can be undone.
@@ -451,6 +453,7 @@ impl Default for Config {
             launchpad_order: Vec::new(),
             first_run_done: false,
             setup_done: false,
+            setup_version: String::new(),
             version: CONFIG_VERSION,
             original_taskbar_autohide: None,
         }
@@ -494,6 +497,9 @@ impl Config {
         }
         if cfg.version < 5 {
             // v5: show setup once more so the new Clock step can be chosen.
+            cfg.setup_done = false;
+        }
+        if cfg.setup_version != env!("CARGO_PKG_VERSION") {
             cfg.setup_done = false;
         }
         cfg.version = CONFIG_VERSION;

@@ -173,11 +173,7 @@ fn simple(app: &mut Mirage, ui: &mut Ui, accent: Color32) {
             let full = ui.max_rect();
             design::background(ui.painter(), full);
             let hero = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), 132.0));
-            design::hero(ui, hero, "Settings", "Just the essentials. Everything else is in Advanced settings.");
-            let br = egui::Rect::from_min_size(egui::pos2(hero.right() - 206.0, hero.center().y - 20.0), egui::vec2(174.0, 40.0));
-            if design::primary_button(ui, br, "Advanced settings", design::GREEN) {
-                app.settings.advanced = true;
-            }
+            design::hero(ui, hero, "Settings", "Just the essentials. More options are under Advanced settings at the bottom.");
 
             let body = egui::Rect::from_min_max(
                 egui::pos2(full.left() + 24.0, hero.bottom() + 20.0),
@@ -1049,6 +1045,7 @@ fn about(app: &mut Mirage, ui: &mut Ui) {
                 pinned: keep_pins,
                 first_run_done: true,
                 setup_done: true,
+                setup_version: env!("CARGO_PKG_VERSION").to_string(),
                 original_taskbar_autohide: original,
                 ..Default::default()
             };

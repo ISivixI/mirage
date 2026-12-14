@@ -39,7 +39,7 @@ The build produces a single `mirage.exe`. You can copy it anywhere. Settings are
 ## Using it
 
 ### First-run setup
-The first time Mirage opens, a short setup walks you through seven steps: welcome, look (light/dark/auto, accent colour, glass style), dock (position, size, magnification, auto-hide), icon style, desktop clock, **start with Windows?**, and done. Every choice applies live, so you can watch the dock change behind it. **Skip setup** is in the top-right corner. To run it again, use **Run setup again** in Settings.
+The first time Mirage opens (and the first time each new version runs), a short setup walks you through seven steps: welcome, look (light/dark/auto, accent colour, glass style), dock (position, size, magnification, auto-hide), icon style, desktop clock, **start with Windows?**, and done. Every choice applies live, so you can watch the dock change behind it. **Skip setup** is in the top-right corner. To run it again, use **Run setup again** in Settings.
 
 ### Dock
 | Do this | What happens |
@@ -113,7 +113,7 @@ A big clock on your wallpaper, under every window: the weekday in wide letters, 
 The clock window only redraws once a minute.
 
 ### Settings
-Settings opens on one simple page with just the essentials: theme and accent colour, dock position, size, magnification and auto-hide, icon style, the desktop clock, Launchpad essentials, and start with Windows. For everything else, click **Advanced settings**. That opens the full tabbed settings, and the ← button at the bottom of its sidebar brings you back.
+Settings opens on one simple page with just the essentials: theme and accent colour, dock position, size, magnification and auto-hide, icon style, the desktop clock, Launchpad essentials, and start with Windows. For everything else, click **Advanced settings** at the bottom of the page. That opens the full tabbed settings, and the ← button at the bottom of its sidebar brings you back.
 
 ### Things you can customize (Advanced settings)
 Dock: position, icon size, spacing, padding, distance from the screen edge, magnification on/off, magnification size and width, auto-hide and its delay, running-app indicator (dot, bar or none), labels, bounce on launch, icon shadows, full-width mode, and which extras appear (Launchpad, Recycle Bin, running apps).
