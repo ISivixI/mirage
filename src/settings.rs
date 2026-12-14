@@ -172,11 +172,9 @@ fn simple(app: &mut Mirage, ui: &mut Ui, accent: Color32) {
         .show(ui, |ui| {
             let full = ui.max_rect();
             design::background(ui.painter(), full);
-            let hero = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), 132.0));
-            design::hero(ui, hero, "Settings", "Just the essentials. More options are under Advanced settings at the bottom.");
 
             let body = egui::Rect::from_min_max(
-                egui::pos2(full.left() + 24.0, hero.bottom() + 20.0),
+                egui::pos2(full.left() + 24.0, full.top() + 20.0),
                 egui::pos2(full.right() - 24.0, full.bottom() - 16.0),
             );
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
