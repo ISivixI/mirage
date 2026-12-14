@@ -1,10 +1,11 @@
 # Builds mirage.exe on Windows and attaches it to a GitHub release.
-# Push a tag like v0.1.0 to publish a release, or run it by hand from the Actions tab.
+# Publish a release (Releases -> Draft a new release, with a tag like v0.1.0) and the
+# exe is added to it automatically. You can also run it by hand from the Actions tab.
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
