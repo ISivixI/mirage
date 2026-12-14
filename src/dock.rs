@@ -607,25 +607,51 @@ pub fn draw_control_center_glyph(painter: &Painter, rect: Rect, tint: Color32, o
         color: Color32::from_black_alpha((50.0 * a) as u8),
     };
     painter.add(sh.as_shape(r, radius(w * 0.22)));
-    let base = if open { Color32::from_rgb(88, 86, 214) } else { Color32::from_rgb(58, 62, 140) };
+    let base = if open {
+        Color32::from_rgb(88, 86, 214)
+    } else {
+        Color32::from_rgb(58, 62, 140)
+    };
     painter.rect_filled(r, radius(w * 0.22), base.gamma_multiply(a * dim));
     let top = Rect::from_min_max(r.min, egui::pos2(r.max.x, r.center().y));
     painter.rect_filled(
         top,
-        CornerRadius { nw: (w * 0.22) as u8, ne: (w * 0.22) as u8, sw: 0, se: 0 },
+        CornerRadius {
+            nw: (w * 0.22) as u8,
+            ne: (w * 0.22) as u8,
+            sw: 0,
+            se: 0,
+        },
         Color32::from_white_alpha((22.0 * a) as u8),
     );
     // Two pills: the top one switched on (knob right), the bottom one off (knob left).
     let pill_w = r.width() * 0.58;
     let pill_h = r.height() * 0.22;
     for (i, on) in [(0, true), (1, false)] {
-        let cy = r.center().y + if i == 0 { -pill_h * 0.75 } else { pill_h * 0.75 };
+        let cy = r.center().y
+            + if i == 0 {
+                -pill_h * 0.75
+            } else {
+                pill_h * 0.75
+            };
         let pill = Rect::from_center_size(egui::pos2(r.center().x, cy), egui::vec2(pill_w, pill_h));
-        let track = if on { Color32::from_rgb(110, 200, 255) } else { Color32::from_white_alpha(70) };
+        let track = if on {
+            Color32::from_rgb(110, 200, 255)
+        } else {
+            Color32::from_white_alpha(70)
+        };
         painter.rect_filled(pill, radius(pill_h * 0.5), track.gamma_multiply(a * dim));
         let kr = pill_h * 0.38;
-        let kx = if on { pill.right() - pill_h * 0.5 } else { pill.left() + pill_h * 0.5 };
-        painter.circle_filled(egui::pos2(kx, cy), kr, Color32::WHITE.gamma_multiply(a * dim));
+        let kx = if on {
+            pill.right() - pill_h * 0.5
+        } else {
+            pill.left() + pill_h * 0.5
+        };
+        painter.circle_filled(
+            egui::pos2(kx, cy),
+            kr,
+            Color32::WHITE.gamma_multiply(a * dim),
+        );
     }
 }
 

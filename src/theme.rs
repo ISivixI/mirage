@@ -108,16 +108,76 @@ pub mod glyph {
     pub const APPS: &str = "\u{ECAA}";
 }
 
-const ANURATI: &str = "anurati";
 const POPPINS: &str = "poppins";
+
+/// Where a clock font comes from.
+enum FontSource {
+    /// Shipped inside mirage.exe.
+    Bundled(&'static [u8]),
+    /// Comes with Windows (first file that exists in C:\Windows\Fonts).
+    System(&'static [&'static str]),
+    /// Downloaded once into %LOCALAPPDATA%\Mirage\fonts\<file>.
+    Download {
+        url: &'static str,
+        file: &'static str,
+    },
+}
+
+pub struct ClockFontInfo {
+    pub font: crate::config::ClockFont,
+    pub label: &'static str,
+    key: &'static str,
+    source: FontSource,
+}
+
+macro_rules! gf {
+    ($path:literal, $file:literal) => {
+        FontSource::Download { url: concat!("https://raw.githubusercontent.com/google/fonts/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/", $path), file: $file }
+    };
+}
+
+/// Every font the desktop clock can use, in the order shown in Settings.
+pub const CLOCK_FONTS: &[ClockFontInfo] = {
+    use crate::config::ClockFont as F;
+    &[
+        // Anurati is free for personal use only, so it isn't shipped in this open-source
+        // project: it's downloaded from the Modern Clock project, which bundles it.
+        ClockFontInfo { font: F::Anurati, label: "Anurati", key: "anurati", source: FontSource::Download {
+            url: "https://raw.githubusercontent.com/Tony-Rain/modern-clock-gnome/6fe176d984f5d706078a4f2f845863d0d81f1920/src/fonts/Anurati.otf",
+            file: "Anurati.otf" } },
+        ClockFontInfo { font: F::Poppins, label: "Poppins", key: "poppins", source: FontSource::Bundled(include_bytes!("../assets/fonts/Poppins.ttf")) },
+        ClockFontInfo { font: F::Orbitron, label: "Orbitron", key: "orbitron", source: gf!("orbitron/Orbitron%5Bwght%5D.ttf", "Orbitron.ttf") },
+        ClockFontInfo { font: F::Michroma, label: "Michroma", key: "michroma", source: gf!("michroma/Michroma-Regular.ttf", "Michroma.ttf") },
+        ClockFontInfo { font: F::Audiowide, label: "Audiowide", key: "audiowide", source: gf!("audiowide/Audiowide-Regular.ttf", "Audiowide.ttf") },
+        ClockFontInfo { font: F::BebasNeue, label: "Bebas Neue", key: "bebasneue", source: gf!("bebasneue/BebasNeue-Regular.ttf", "BebasNeue.ttf") },
+        ClockFontInfo { font: F::Righteous, label: "Righteous", key: "righteous", source: gf!("righteous/Righteous-Regular.ttf", "Righteous.ttf") },
+        ClockFontInfo { font: F::Quicksand, label: "Quicksand", key: "quicksand", source: gf!("quicksand/Quicksand%5Bwght%5D.ttf", "Quicksand.ttf") },
+        ClockFontInfo { font: F::SpaceMono, label: "Space Mono", key: "spacemono", source: gf!("spacemono/SpaceMono-Regular.ttf", "SpaceMono.ttf") },
+        ClockFontInfo { font: F::MajorMono, label: "Major Mono Display", key: "majormono", source: gf!("majormonodisplay/MajorMonoDisplay-Regular.ttf", "MajorMonoDisplay.ttf") },
+        ClockFontInfo { font: F::Monoton, label: "Monoton", key: "monoton", source: gf!("monoton/Monoton-Regular.ttf", "Monoton.ttf") },
+        ClockFontInfo { font: F::SegoeUi, label: "Segoe UI", key: "clock-segoe", source: FontSource::System(&["segoeui.ttf", "SegUIVar.ttf"]) },
+        ClockFontInfo { font: F::SegoeUiLight, label: "Segoe UI Light", key: "clock-segoe-light", source: FontSource::System(&["segoeuil.ttf"]) },
+        ClockFontInfo { font: F::Bahnschrift, label: "Bahnschrift", key: "clock-bahnschrift", source: FontSource::System(&["bahnschrift.ttf"]) },
+        ClockFontInfo { font: F::Consolas, label: "Consolas", key: "clock-consolas", source: FontSource::System(&["consola.ttf"]) },
+    ]
+};
 
 /// Font family for a desktop-clock line.
 pub fn clock_family(f: crate::config::ClockFont) -> FontFamily {
-    match f {
-        crate::config::ClockFont::Anurati => FontFamily::Name(ANURATI.into()),
-        crate::config::ClockFont::Poppins => FontFamily::Name(POPPINS.into()),
-        crate::config::ClockFont::SegoeUi => FontFamily::Proportional,
-    }
+    CLOCK_FONTS
+        .iter()
+        .find(|i| i.font == f)
+        .map(|i| FontFamily::Name(i.key.into()))
+        .unwrap_or(FontFamily::Proportional)
+}
+
+fn fonts_dir() -> std::path::PathBuf {
+    crate::online::local_dir().join("fonts")
+}
+
+/// A real TrueType/OpenType file (not an error page).
+fn looks_like_font(b: &[u8]) -> bool {
+    b.starts_with(b"OTTO") || b.starts_with(&[0, 1, 0, 0]) || b.starts_with(b"true")
 }
 
 pub fn bold() -> FontFamily {
@@ -162,48 +222,59 @@ pub fn install_fonts(ctx: &egui::Context) {
     }
     let mut icon_family = Vec::new();
     if let Some(f) = icon_font {
-        fonts.font_data.insert("segoe-icons".into(), FontData::from_owned(f).into());
+        fonts
+            .font_data
+            .insert("segoe-icons".into(), FontData::from_owned(f).into());
         icon_family.push("segoe-icons".to_string());
     }
     icon_family.extend(prop.iter().cloned());
     fonts.families.insert(icons(), icon_family);
-    // Modern Clock fonts (bundled, as in the KDE/GNOME original).
-    // Anurati is free for personal use only, so it isn't shipped in this open-source
-    // project: it's downloaded once from the Modern Clock project, which bundles it.
-    let anurati = std::fs::read(anurati_path()).ok().filter(|b| b.starts_with(b"OTTO"));
-    let have_anurati = anurati.is_some();
-    if let Some(bytes) = anurati {
-        fonts.font_data.insert("anurati".into(), FontData::from_owned(bytes).into());
-    } else {
-        fetch_anurati(ctx);
+    // Desktop-clock fonts. Each gets its own family that falls back to Poppins (and
+    // then Segoe UI), so a font that hasn't downloaded yet still draws.
+    let mut missing = false;
+    let mut loaded: Vec<(&'static str, bool)> = Vec::new();
+    for info in CLOCK_FONTS {
+        let bytes: Option<std::borrow::Cow<'static, [u8]>> = match &info.source {
+            FontSource::Bundled(b) => Some(std::borrow::Cow::Borrowed(*b)),
+            FontSource::System(files) => read(files).map(std::borrow::Cow::Owned),
+            FontSource::Download { file, .. } => {
+                let b = std::fs::read(fonts_dir().join(file))
+                    .ok()
+                    .filter(|b| looks_like_font(b));
+                missing |= b.is_none();
+                b.map(std::borrow::Cow::Owned)
+            }
+        };
+        if let Some(b) = bytes {
+            let data = match b {
+                std::borrow::Cow::Borrowed(s) => FontData::from_static(s),
+                std::borrow::Cow::Owned(v) => FontData::from_owned(v),
+            };
+            fonts.font_data.insert(info.key.into(), data.into());
+        }
+        loaded.push((info.key, fonts.font_data.contains_key(info.key)));
     }
-    fonts.font_data.insert(
-        "poppins".into(),
-        FontData::from_static(include_bytes!("../assets/fonts/Poppins.ttf")).into(),
-    );
-    let mut poppins_family = vec!["poppins".to_string()];
+    let mut poppins_family = vec![POPPINS.to_string()];
     poppins_family.extend(prop.iter().cloned());
-    let mut anurati_family = Vec::new();
-    if have_anurati {
-        anurati_family.push("anurati".to_string());
+    for (key, ok) in loaded {
+        let mut fam = Vec::new();
+        if ok && key != POPPINS {
+            fam.push(key.to_string());
+        }
+        fam.extend(poppins_family.iter().cloned());
+        fonts.families.insert(FontFamily::Name(key.into()), fam);
     }
-    anurati_family.extend(poppins_family.iter().cloned());
-    fonts.families.insert(FontFamily::Name(ANURATI.into()), anurati_family);
-    fonts.families.insert(FontFamily::Name(POPPINS.into()), poppins_family);
+    if missing {
+        fetch_clock_fonts(ctx);
+    }
     fonts.families.insert(FontFamily::Proportional, prop);
     fonts.families.insert(bold(), bold_family);
     ctx.set_fonts(fonts);
 }
 
-const ANURATI_URL: &str = "https://raw.githubusercontent.com/Tony-Rain/modern-clock-gnome/6fe176d984f5d706078a4f2f845863d0d81f1920/src/fonts/Anurati.otf";
-
-fn anurati_path() -> std::path::PathBuf {
-    crate::online::local_dir().join("fonts").join("Anurati.otf")
-}
-
-/// Downloads the clock's Anurati font in the background (once per run), then
-/// reloads the fonts. Until then the weekday uses Poppins.
-fn fetch_anurati(ctx: &egui::Context) {
+/// Downloads any clock fonts that aren't on disk yet (once per run, in the
+/// background), then reloads the fonts. Until then those fonts draw as Poppins.
+fn fetch_clock_fonts(ctx: &egui::Context) {
     use std::sync::atomic::{AtomicBool, Ordering};
     static STARTED: AtomicBool = AtomicBool::new(false);
     if STARTED.swap(true, Ordering::SeqCst) {
@@ -211,15 +282,32 @@ fn fetch_anurati(ctx: &egui::Context) {
     }
     let ctx = ctx.clone();
     std::thread::spawn(move || {
-        let path = anurati_path();
-        if crate::platform::sys::download(ANURATI_URL, &path)
-            && std::fs::read(&path).map(|b| b.starts_with(b"OTTO")).unwrap_or(false)
-        {
+        let mut got_any = false;
+        for info in CLOCK_FONTS {
+            let FontSource::Download { url, file } = &info.source else {
+                continue;
+            };
+            let path = fonts_dir().join(file);
+            if std::fs::read(&path)
+                .map(|b| looks_like_font(&b))
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            if crate::platform::sys::download(url, &path)
+                && std::fs::read(&path)
+                    .map(|b| looks_like_font(&b))
+                    .unwrap_or(false)
+            {
+                got_any = true;
+            } else {
+                let _ = std::fs::remove_file(&path);
+            }
+        }
+        if got_any {
             install_fonts(&ctx);
             ctx.request_repaint();
             ctx.request_repaint_of(egui::ViewportId::from_hash_of("clock"));
-        } else {
-            let _ = std::fs::remove_file(&path);
         }
     });
 }

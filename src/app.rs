@@ -56,6 +56,7 @@ pub enum Action {
     AddToLaunchpadFromFile,
     ToggleTaskbarPeek,
     Quit,
+    Uninstall,
 }
 
 #[derive(Default)]
@@ -108,6 +109,8 @@ pub struct Mirage {
     pub show_settings: bool,
     pub settings: settings::SettingsState,
     pub control: crate::control::ControlState,
+    /// Set when the user confirmed Uninstall; shutdown cleans up instead of saving.
+    uninstalling: bool,
     /// What the desktop clock window draws (shared with its own repaint loop).
     clock_state: std::sync::Arc<std::sync::Mutex<(config::ClockCfg, egui::Color32, f32)>>,
     last_clock_place: Instant,
@@ -169,6 +172,7 @@ impl Mirage {
             show_settings: false,
             settings: settings::SettingsState::default(),
             control: Default::default(),
+            uninstalling: false,
             clock_state: Default::default(),
             last_clock_place: Instant::now(),
             clock_region: Default::default(),
@@ -247,7 +251,12 @@ impl Mirage {
     pub fn px_rect(&self, r: egui::Rect) -> [i32; 4] {
         let ppp = self.ctx.pixels_per_point();
         let px = |v: f32| (v * ppp).round() as i32;
-        [px(r.left()), px(r.top()) + 1, px(r.right()), px(r.bottom()) + 1]
+        [
+            px(r.left()),
+            px(r.top()) + 1,
+            px(r.right()),
+            px(r.bottom()) + 1,
+        ]
     }
 
     pub fn placed_rect(&self, which: &'static str) -> Option<[i32; 4]> {
@@ -621,10 +630,15 @@ impl Mirage {
     /// Mirage's own app icon as a texture.
     pub fn logo_texture(&mut self) -> Option<TextureId> {
         if self.logo.is_none() {
-            let img = image::load_from_memory(include_bytes!("../assets/mirage.png")).ok()?.to_rgba8();
+            let img = image::load_from_memory(include_bytes!("../assets/mirage.png"))
+                .ok()?
+                .to_rgba8();
             let (w, h) = img.dimensions();
             let ci = ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &img.into_raw());
-            self.logo = Some(self.ctx.load_texture("mirage-logo", ci, TextureOptions::LINEAR));
+            self.logo = Some(
+                self.ctx
+                    .load_texture("mirage-logo", ci, TextureOptions::LINEAR),
+            );
         }
         self.logo.as_ref().map(|t| t.id())
     }
@@ -1208,6 +1222,15 @@ impl Mirage {
                     }
                 }
                 Action::Quit => ctx.send_viewport_cmd_to(ViewportId::ROOT, ViewportCommand::Close),
+                Action::Uninstall => {
+                    if sys::confirm(
+                        "Uninstall Mirage",
+                        "Uninstall Mirage?\n\nThis puts the Windows taskbar back, stops Mirage starting with Windows, deletes its settings and downloaded icons and fonts, and deletes mirage.exe.\n\nThis can't be undone.",
+                    ) {
+                        self.uninstalling = true;
+                        ctx.send_viewport_cmd_to(ViewportId::ROOT, ViewportCommand::Close);
+                    }
+                }
             }
         }
         if !self.actions.is_empty() {
@@ -1394,6 +1417,17 @@ impl Mirage {
 
     pub fn shutdown(&mut self) {
         crate::restore_taskbar(&mut self.cfg);
+        if self.uninstalling {
+            sys::set_start_with_windows(false);
+            let _ = std::fs::remove_dir_all(config::config_dir());
+            let _ = std::fs::remove_dir_all(crate::online::local_dir());
+            // The exe can't delete itself while running: a hidden helper waits a
+            // moment for Mirage to exit, then removes it.
+            if let Ok(exe) = std::env::current_exe() {
+                sys::delete_after_exit(&exe);
+            }
+            return;
+        }
         self.cfg.save();
     }
 }

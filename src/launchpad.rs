@@ -594,7 +594,11 @@ pub fn show(app: &mut Mirage, ui: &mut Ui, visible: f32) {
             // Translucent card behind each app, brighter on hover.
             let card = cell_rect.shrink2(Vec2::new(7.0, 6.0));
             let hover = resp.hovered() && app.launchpad.drag.is_none();
-            let fill = if hover { crate::design::CARD_HOVER } else { crate::design::CARD };
+            let fill = if hover {
+                crate::design::CARD_HOVER
+            } else {
+                crate::design::CARD
+            };
             let fill = fill.gamma_multiply(alpha);
             painter.rect(
                 card,

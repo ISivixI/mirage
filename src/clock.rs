@@ -35,7 +35,9 @@ pub struct Line {
 }
 
 pub fn weekday_text(now: &DateTime<Local>, long: bool) -> String {
-    now.format(if long { "%A" } else { "%a" }).to_string().to_uppercase()
+    now.format(if long { "%A" } else { "%a" })
+        .to_string()
+        .to_uppercase()
 }
 
 pub fn date_text(now: &DateTime<Local>, style: DateStyle) -> String {
@@ -53,7 +55,12 @@ pub fn time_text(now: &DateTime<Local>, h24: bool) -> String {
     } else {
         let h = now.hour();
         let h12 = if h.is_multiple_of(12) { 12 } else { h % 12 };
-        format!("{:02}:{:02} {}", h12, now.minute(), if h < 12 { "AM" } else { "PM" })
+        format!(
+            "{:02}:{:02} {}",
+            h12,
+            now.minute(),
+            if h < 12 { "AM" } else { "PM" }
+        )
     }
 }
 
@@ -68,13 +75,21 @@ fn decorate(text: String, l: &ClockLine) -> String {
 
 /// The clock's lines at their real size, in points for a screen `screen_px` tall
 /// (the smaller side) drawn at `ppp` pixels per point.
-pub fn lines(cfg: &ClockCfg, accent: Color32, now: &DateTime<Local>, screen_px: f32, ppp: f32) -> Vec<Line> {
+pub fn lines(
+    cfg: &ClockCfg,
+    accent: Color32,
+    now: &DateTime<Local>,
+    screen_px: f32,
+    ppp: f32,
+) -> Vec<Line> {
     let monitor_scale = screen_px / BASE_HEIGHT / ppp;
     let make = |l: &ClockLine, base: (f32, f32, f32), text: String| -> Option<Line> {
         if !l.enabled {
             return None;
         }
-        let size = (base.0 * monitor_scale * user_scale(l.size)).round().max(4.0);
+        let size = (base.0 * monitor_scale * user_scale(l.size))
+            .round()
+            .max(4.0);
         let spacing = (base.1 * monitor_scale * user_scale(l.spacing)).round();
         let pad_top = base.2 * monitor_scale * user_scale(l.size);
         let color = if cfg.use_accent {
@@ -106,7 +121,11 @@ pub fn window_rect(cfg: &ClockCfg, m: &Monitor) -> [i32; 4] {
     let screen = m.w.min(m.h) as f32;
     let k = screen / BASE_HEIGHT;
     let mut h = 0.0;
-    for (l, base) in [(&cfg.weekday, WEEKDAY), (&cfg.date, DATE), (&cfg.time, TIME)] {
+    for (l, base) in [
+        (&cfg.weekday, WEEKDAY),
+        (&cfg.date, DATE),
+        (&cfg.time, TIME),
+    ] {
         if l.enabled {
             h += base.0 * k * user_scale(l.size) * 1.6 + base.2 * k;
         }
@@ -126,7 +145,16 @@ pub fn show(ui: &mut Ui, cfg: &ClockCfg, accent: Color32, monitor_px: f32) -> [i
     let now = Local::now();
     let ppp = ctx.pixels_per_point();
     let full = ui.max_rect();
-    let block = paint(ui.painter(), full, cfg, accent, monitor_px, ppp, cfg.x, &now);
+    let block = paint(
+        ui.painter(),
+        full,
+        cfg,
+        accent,
+        monitor_px,
+        ppp,
+        cfg.x,
+        &now,
+    );
     // Repaint when the minute (or day) changes.
     let wait = (60 - now.second() as u64) * 1000 - now.timestamp_subsec_millis() as u64;
     ctx.request_repaint_after(std::time::Duration::from_millis(wait.max(50) + 20));
@@ -190,7 +218,12 @@ pub fn paint(
         let pos = Pos2::new(cx - w / 2.0, y);
         if cfg.shadow {
             let shadow = Color32::from_black_alpha(((color.a() as f32) * 0.28) as u8);
-            for off in [Vec2::new(0.0, 2.0), Vec2::new(1.0, 3.0), Vec2::new(-1.0, 3.0), Vec2::new(0.0, 4.0)] {
+            for off in [
+                Vec2::new(0.0, 2.0),
+                Vec2::new(1.0, 3.0),
+                Vec2::new(-1.0, 3.0),
+                Vec2::new(0.0, 4.0),
+            ] {
                 painter.galley_with_override_text_color(pos + off, g.clone(), shadow);
             }
         }
@@ -198,5 +231,8 @@ pub fn paint(
         painter.galley(pos, g, color);
         y += h;
     }
-    egui::Rect::from_min_size(Pos2::new(cx - block_w / 2.0, top), Vec2::new(block_w, block_h + 4.0))
+    egui::Rect::from_min_size(
+        Pos2::new(cx - block_w / 2.0, top),
+        Vec2::new(block_w, block_h + 4.0),
+    )
 }

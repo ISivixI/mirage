@@ -107,13 +107,19 @@ A big clock on your wallpaper, under every window: the weekday in wide letters, 
 - place it anywhere (or pick a preset spot)
 - show or hide the weekday, date and time
 - choose a full or short weekday, four date styles, and 12- or 24-hour time
-- change each line's font (Anurati, Poppins, Segoe UI), size, letter spacing, colour, and text before or after it
+- change each line's font, size, letter spacing, colour, and text before or after it. The fonts are Anurati, Poppins, Orbitron, Michroma, Audiowide, Bebas Neue, Righteous, Quicksand, Space Mono, Major Mono Display, Monoton, Segoe UI, Segoe UI Light, Bahnschrift and Consolas. Fonts that don't come with Windows download once, the first time Mirage runs.
 - use your accent colour, or add a soft shadow for light wallpapers
 
 The clock window only redraws once a minute.
 
 ### Settings
-Settings opens on one simple page with just the essentials: theme and accent colour, dock position, size, magnification and auto-hide, icon style, the desktop clock, Launchpad essentials, and start with Windows. For everything else, click **Advanced settings** at the bottom of the page. That opens the full tabbed settings, and the ← button at the bottom of its sidebar brings you back.
+Settings opens on one simple page with just the essentials: theme and accent colour, dock position, size, magnification and auto-hide, icon style, the desktop clock, Launchpad essentials, and start with Windows. For everything else, click **Advanced settings** at the bottom of the page.
+
+**Uninstall Mirage…** is at the bottom too, and in Advanced settings → About. After you confirm, it:
+- puts the Windows taskbar back
+- stops Mirage starting with Windows
+- deletes its settings (`%APPDATA%\Mirage`) and its downloaded icons and fonts (`%LOCALAPPDATA%\Mirage`)
+- deletes `mirage.exe` itself That opens the full tabbed settings, and the ← button at the bottom of its sidebar brings you back.
 
 ### Things you can customize (Advanced settings)
 Dock: position, icon size, spacing, padding, distance from the screen edge, magnification on/off, magnification size and width, auto-hide and its delay, running-app indicator (dot, bar or none), labels, bounce on launch, icon shadows, full-width mode, and which extras appear (Launchpad, Recycle Bin, running apps).
@@ -177,7 +183,7 @@ Built with [egui/eframe](https://github.com/emilk/egui) for drawing and [windows
 ## Credits
 
 - Modern Clock design: [Modern Clock for GNOME](https://github.com/Tony-Rain/modern-clock-gnome) by Tony-Rain, based on Modern Clock for KDE by Prayag2.
-- Fonts: **Poppins** (SIL Open Font License 1.1) is in `assets/fonts/`. **Anurati** is free for personal use only, so it isn't included here: Mirage downloads it the first time it runs, from the Modern Clock for GNOME repository (saved in `%LOCALAPPDATA%\Mirage\fonts`). Until then, the weekday is shown in Poppins.
+- Fonts: **Poppins** (SIL Open Font License 1.1) is in `assets/fonts/`. **Anurati** is free for personal use only, so it isn't included here: Mirage downloads it the first time it runs, from the Modern Clock for GNOME repository (saved in `%LOCALAPPDATA%\Mirage\fonts`). Until then, the weekday is shown in Poppins. The other downloadable clock fonts (Orbitron, Michroma, Audiowide, Bebas Neue, Righteous, Quicksand, Space Mono, Major Mono Display, Monoton) come from the [Google Fonts](https://github.com/google/fonts) repository, under the SIL Open Font License.
 - Icon themes: WhiteSur, MacTahoe, Fluent, Colloid and Tela Circle by vinceliuice, and Papirus (all GPL-3.0). Brand logos come via Iconify.
 
 ## License

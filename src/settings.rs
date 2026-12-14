@@ -51,14 +51,62 @@ struct TabInfo {
 }
 
 const TABS: &[TabInfo] = &[
-    TabInfo { tab: Tab::General, label: "General", glyph: "\u{E713}", color: Color32::from_rgb(59, 130, 246), subtitle: "Startup, the Windows taskbar and shortcuts" },
-    TabInfo { tab: Tab::Dock, label: "Dock", glyph: "\u{E7F4}", color: Color32::from_rgb(232, 72, 99), subtitle: "Position, size, magnification and behaviour" },
-    TabInfo { tab: Tab::Clock, label: "Clock", glyph: "\u{E823}", color: Color32::from_rgb(0, 168, 150), subtitle: "A big modern clock on your desktop" },
-    TabInfo { tab: Tab::Launchpad, label: "Launchpad", glyph: "\u{E71D}", color: Color32::from_rgb(103, 80, 214), subtitle: "Grid, background and which apps appear" },
-    TabInfo { tab: Tab::Appearance, label: "Appearance", glyph: "\u{E790}", color: Color32::from_rgb(245, 158, 11), subtitle: "Light or dark, accent colour and glass" },
-    TabInfo { tab: Tab::Icons, label: "Icons", glyph: "\u{E91B}", color: Color32::from_rgb(236, 72, 153), subtitle: "Icon themes, brand logos and custom packs" },
-    TabInfo { tab: Tab::Apps, label: "Apps & Folders", glyph: "\u{E8B7}", color: Color32::from_rgb(16, 185, 129), subtitle: "Pinned apps, folders, names and hidden apps" },
-    TabInfo { tab: Tab::About, label: "About", glyph: "\u{E946}", color: Color32::from_rgb(100, 116, 139), subtitle: "Version, maintenance and recovery" },
+    TabInfo {
+        tab: Tab::General,
+        label: "General",
+        glyph: "\u{E713}",
+        color: Color32::from_rgb(59, 130, 246),
+        subtitle: "Startup, the Windows taskbar and shortcuts",
+    },
+    TabInfo {
+        tab: Tab::Dock,
+        label: "Dock",
+        glyph: "\u{E7F4}",
+        color: Color32::from_rgb(232, 72, 99),
+        subtitle: "Position, size, magnification and behaviour",
+    },
+    TabInfo {
+        tab: Tab::Clock,
+        label: "Clock",
+        glyph: "\u{E823}",
+        color: Color32::from_rgb(0, 168, 150),
+        subtitle: "A big modern clock on your desktop",
+    },
+    TabInfo {
+        tab: Tab::Launchpad,
+        label: "Launchpad",
+        glyph: "\u{E71D}",
+        color: Color32::from_rgb(103, 80, 214),
+        subtitle: "Grid, background and which apps appear",
+    },
+    TabInfo {
+        tab: Tab::Appearance,
+        label: "Appearance",
+        glyph: "\u{E790}",
+        color: Color32::from_rgb(245, 158, 11),
+        subtitle: "Light or dark, accent colour and glass",
+    },
+    TabInfo {
+        tab: Tab::Icons,
+        label: "Icons",
+        glyph: "\u{E91B}",
+        color: Color32::from_rgb(236, 72, 153),
+        subtitle: "Icon themes, brand logos and custom packs",
+    },
+    TabInfo {
+        tab: Tab::Apps,
+        label: "Apps & Folders",
+        glyph: "\u{E8B7}",
+        color: Color32::from_rgb(16, 185, 129),
+        subtitle: "Pinned apps, folders, names and hidden apps",
+    },
+    TabInfo {
+        tab: Tab::About,
+        label: "About",
+        glyph: "\u{E946}",
+        color: Color32::from_rgb(100, 116, 139),
+        subtitle: "Version, maintenance and recovery",
+    },
 ];
 
 pub fn show(app: &mut Mirage, ui: &mut Ui) {
@@ -78,20 +126,42 @@ pub fn show(app: &mut Mirage, ui: &mut Ui) {
             let r = ui.max_rect();
             let mut y = r.top() + 34.0;
             if let Some(logo) = app.logo_texture() {
-                let lr = egui::Rect::from_center_size(egui::pos2(r.center().x, y), egui::Vec2::splat(40.0));
-                ui.painter().image(logo, lr, egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)), Color32::WHITE);
+                let lr = egui::Rect::from_center_size(
+                    egui::pos2(r.center().x, y),
+                    egui::Vec2::splat(40.0),
+                );
+                ui.painter().image(
+                    logo,
+                    lr,
+                    egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                    Color32::WHITE,
+                );
             }
             y += 62.0;
             for info in TABS {
                 let selected = app.settings.tab == info.tab;
-                if design::sidebar_button(ui, egui::pos2(r.center().x, y), info.glyph, info.color, selected, info.label) {
+                if design::sidebar_button(
+                    ui,
+                    egui::pos2(r.center().x, y),
+                    info.glyph,
+                    info.color,
+                    selected,
+                    info.label,
+                ) {
                     app.settings.tab = info.tab;
                 }
                 y += 54.0;
             }
             // Back to the simple page.
             let back = egui::pos2(r.center().x, r.bottom() - 40.0);
-            if design::sidebar_button(ui, back, "\u{E72B}", Color32::from_rgb(70, 78, 130), false, "Back to simple settings") {
+            if design::sidebar_button(
+                ui,
+                back,
+                "\u{E72B}",
+                Color32::from_rgb(70, 78, 130),
+                false,
+                "Back to simple settings",
+            ) {
                 app.settings.advanced = false;
             }
             ui.allocate_rect(r, egui::Sense::hover());
@@ -103,7 +173,10 @@ pub fn show(app: &mut Mirage, ui: &mut Ui) {
         .show(ui, |ui| {
             let full = ui.max_rect();
             design::background(ui.painter(), full);
-            let info = TABS.iter().find(|t| t.tab == app.settings.tab).unwrap_or(&TABS[0]);
+            let info = TABS
+                .iter()
+                .find(|t| t.tab == app.settings.tab)
+                .unwrap_or(&TABS[0]);
             let hero = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), 132.0));
             design::hero(ui, hero, info.label, info.subtitle);
             // Green call-to-action, like the reference's header button.
@@ -114,7 +187,10 @@ pub fn show(app: &mut Mirage, ui: &mut Ui) {
                 _ => None,
             };
             if let Some(label) = cta {
-                let br = egui::Rect::from_min_size(egui::pos2(hero.right() - 186.0, hero.center().y - 20.0), egui::vec2(154.0, 40.0));
+                let br = egui::Rect::from_min_size(
+                    egui::pos2(hero.right() - 186.0, hero.center().y - 20.0),
+                    egui::vec2(154.0, 40.0),
+                );
                 if design::primary_button(ui, br, label, design::GREEN) {
                     match info.tab {
                         Tab::Launchpad => {
@@ -131,7 +207,10 @@ pub fn show(app: &mut Mirage, ui: &mut Ui) {
                 }
             }
 
-            let body = egui::Rect::from_min_max(egui::pos2(full.left() + 24.0, hero.bottom() + 20.0), egui::pos2(full.right() - 24.0, full.bottom() - 16.0));
+            let body = egui::Rect::from_min_max(
+                egui::pos2(full.left() + 24.0, hero.bottom() + 20.0),
+                egui::pos2(full.right() - 24.0, full.bottom() - 16.0),
+            );
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
             design::apply_widget_style(&mut child, accent);
             ScrollArea::vertical()
@@ -179,92 +258,165 @@ fn simple(app: &mut Mirage, ui: &mut Ui, accent: Color32) {
             );
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
             design::apply_widget_style(&mut child, accent);
-            ScrollArea::vertical().auto_shrink([false, false]).show(&mut child, |ui| {
-                // Keep lines short on wide windows.
-                let w = ui.available_width().min(760.0);
-                ui.vertical_centered(|ui| {
-                    ui.set_max_width(w);
-                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                        simple_card(ui, "Look", |ui| {
-                            segmented(ui, "Theme", &mut app.cfg.appearance.theme, &[
-                                (ThemeMode::Auto, "Auto"),
-                                (ThemeMode::Light, "Light"),
-                                (ThemeMode::Dark, "Dark"),
-                            ], accent);
-                            swatches(ui, &mut app.cfg.appearance.accent);
-                        });
-                        simple_card(ui, "Dock", |ui| {
-                            let d = &mut app.cfg.dock;
-                            segmented(ui, "Position", &mut d.position, &[
-                                (Edge::Left, "Left"),
-                                (Edge::Bottom, "Bottom"),
-                                (Edge::Right, "Right"),
-                            ], accent);
-                            let frac = (d.icon_size - 32.0) / 48.0;
-                            if let Some(v) = slider_row(ui, "Size", frac, accent) {
-                                d.icon_size = (32.0 + v * 48.0).round();
-                            }
-                            toggle_row(ui, "Magnification", "Icons grow under the pointer", &mut d.magnification, accent);
-                            toggle_row(ui, "Auto-hide", "Slides away until you point at it", &mut d.autohide, accent);
-                        });
-                        simple_card(ui, "Icon style", |ui| {
-                            preset_grid(app, ui);
-                            if app.settings.icon_busy || !app.settings.icon_status.is_empty() {
-                                ui.horizontal(|ui| {
-                                    if app.settings.icon_busy {
-                                        ui.spinner();
-                                    }
-                                    ui.label(RichText::new(&app.settings.icon_status).weak());
-                                });
-                            }
-                        });
-                        simple_card(ui, "Desktop clock", |ui| {
-                            let c = &mut app.cfg.clock;
-                            toggle_row(ui, "Show the clock", "A big modern clock on your wallpaper", &mut c.enabled, accent);
-                            if c.enabled {
-                                segmented(ui, "Time", &mut c.time_24h, &[(false, "12-hour"), (true, "24-hour")], accent);
-                                let mut spot = clock_spot(c.x, c.y);
-                                let before = spot;
-                                segmented(ui, "Where", &mut spot, &[
-                                    (0, "Centre"),
-                                    (1, "Upper"),
-                                    (2, "Top left"),
-                                    (3, "Top right"),
-                                ], accent);
-                                if spot != before {
-                                    (c.x, c.y) = [(0.5, 0.5), (0.5, 0.3), (0.0, 0.12), (1.0, 0.12)][spot as usize];
+            ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .show(&mut child, |ui| {
+                    // Keep lines short on wide windows.
+                    let w = ui.available_width().min(760.0);
+                    ui.vertical_centered(|ui| {
+                        ui.set_max_width(w);
+                        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                            simple_card(ui, "Look", |ui| {
+                                segmented(
+                                    ui,
+                                    "Theme",
+                                    &mut app.cfg.appearance.theme,
+                                    &[
+                                        (ThemeMode::Auto, "Auto"),
+                                        (ThemeMode::Light, "Light"),
+                                        (ThemeMode::Dark, "Dark"),
+                                    ],
+                                    accent,
+                                );
+                                swatches(ui, &mut app.cfg.appearance.accent);
+                            });
+                            simple_card(ui, "Dock", |ui| {
+                                let d = &mut app.cfg.dock;
+                                segmented(
+                                    ui,
+                                    "Position",
+                                    &mut d.position,
+                                    &[
+                                        (Edge::Left, "Left"),
+                                        (Edge::Bottom, "Bottom"),
+                                        (Edge::Right, "Right"),
+                                    ],
+                                    accent,
+                                );
+                                let frac = (d.icon_size - 32.0) / 48.0;
+                                if let Some(v) = slider_row(ui, "Size", frac, accent) {
+                                    d.icon_size = (32.0 + v * 48.0).round();
                                 }
-                            }
-                        });
-                        simple_card(ui, "Launchpad", |ui| {
-                            toggle_row(ui, "Essentials only", "Hide tools, Office apps and other clutter", &mut app.cfg.launchpad.essentials_only, accent);
+                                toggle_row(
+                                    ui,
+                                    "Magnification",
+                                    "Icons grow under the pointer",
+                                    &mut d.magnification,
+                                    accent,
+                                );
+                                toggle_row(
+                                    ui,
+                                    "Auto-hide",
+                                    "Slides away until you point at it",
+                                    &mut d.autohide,
+                                    accent,
+                                );
+                            });
+                            simple_card(ui, "Icon style", |ui| {
+                                preset_grid(app, ui);
+                                if app.settings.icon_busy || !app.settings.icon_status.is_empty() {
+                                    ui.horizontal(|ui| {
+                                        if app.settings.icon_busy {
+                                            ui.spinner();
+                                        }
+                                        ui.label(RichText::new(&app.settings.icon_status).weak());
+                                    });
+                                }
+                            });
+                            simple_card(ui, "Desktop clock", |ui| {
+                                let c = &mut app.cfg.clock;
+                                toggle_row(
+                                    ui,
+                                    "Show the clock",
+                                    "A big modern clock on your wallpaper",
+                                    &mut c.enabled,
+                                    accent,
+                                );
+                                if c.enabled {
+                                    segmented(
+                                        ui,
+                                        "Time",
+                                        &mut c.time_24h,
+                                        &[(false, "12-hour"), (true, "24-hour")],
+                                        accent,
+                                    );
+                                    let mut spot = clock_spot(c.x, c.y);
+                                    let before = spot;
+                                    segmented(
+                                        ui,
+                                        "Where",
+                                        &mut spot,
+                                        &[
+                                            (0, "Centre"),
+                                            (1, "Upper"),
+                                            (2, "Top left"),
+                                            (3, "Top right"),
+                                        ],
+                                        accent,
+                                    );
+                                    if spot != before {
+                                        (c.x, c.y) =
+                                            [(0.5, 0.5), (0.5, 0.3), (0.0, 0.12), (1.0, 0.12)]
+                                                [spot as usize];
+                                    }
+                                }
+                            });
+                            simple_card(ui, "Launchpad", |ui| {
+                                toggle_row(
+                                    ui,
+                                    "Essentials only",
+                                    "Hide tools, Office apps and other clutter",
+                                    &mut app.cfg.launchpad.essentials_only,
+                                    accent,
+                                );
+                                ui.add_space(4.0);
+                                if ui.button("Add apps or games to Launchpad…").clicked() {
+                                    app.open_launchpad();
+                                    crate::launchpad::open_add_panel(app);
+                                }
+                            });
+                            simple_card(ui, "Startup", |ui| {
+                                toggle_row(
+                                    ui,
+                                    "Start with Windows",
+                                    "Open Mirage when you sign in",
+                                    &mut app.cfg.general.start_with_windows,
+                                    accent,
+                                );
+                            });
                             ui.add_space(4.0);
-                            if ui.button("Add apps or games to Launchpad…").clicked() {
-                                app.open_launchpad();
-                                crate::launchpad::open_add_panel(app);
-                            }
+                            ui.horizontal(|ui| {
+                                if ui.button("Run setup again").clicked() {
+                                    app.setup.step = 0;
+                                    app.cfg.setup_done = false;
+                                    app.show_settings = false;
+                                }
+                                if ui.button("Advanced settings").clicked() {
+                                    app.settings.advanced = true;
+                                }
+                                if ui
+                                    .button(
+                                        RichText::new("Quit Mirage")
+                                            .color(Color32::from_rgb(255, 110, 100)),
+                                    )
+                                    .clicked()
+                                {
+                                    app.actions.push(Action::Quit);
+                                }
+                                if ui
+                                    .button(
+                                        RichText::new("Uninstall Mirage…")
+                                            .color(Color32::from_rgb(255, 110, 100)),
+                                    )
+                                    .clicked()
+                                {
+                                    app.actions.push(Action::Uninstall);
+                                }
+                            });
+                            ui.add_space(16.0);
                         });
-                        simple_card(ui, "Startup", |ui| {
-                            toggle_row(ui, "Start with Windows", "Open Mirage when you sign in", &mut app.cfg.general.start_with_windows, accent);
-                        });
-                        ui.add_space(4.0);
-                        ui.horizontal(|ui| {
-                            if ui.button("Run setup again").clicked() {
-                                app.setup.step = 0;
-                                app.cfg.setup_done = false;
-                                app.show_settings = false;
-                            }
-                            if ui.button("Advanced settings").clicked() {
-                                app.settings.advanced = true;
-                            }
-                            if ui.button(RichText::new("Quit Mirage").color(Color32::from_rgb(255, 110, 100))).clicked() {
-                                app.actions.push(Action::Quit);
-                            }
-                        });
-                        ui.add_space(16.0);
                     });
                 });
-            });
         });
 }
 
@@ -286,7 +438,12 @@ fn simple_card(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui)) {
         .inner_margin(egui::Margin::symmetric(20, 16))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new(title.to_uppercase()).size(11.5).strong().color(crate::design::TEXT_DIM));
+            ui.label(
+                RichText::new(title.to_uppercase())
+                    .size(11.5)
+                    .strong()
+                    .color(crate::design::TEXT_DIM),
+            );
             ui.add_space(6.0);
             add(ui);
         });
@@ -295,37 +452,97 @@ fn simple_card(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui)) {
 
 /// Label on the left, a switch on the right.
 fn toggle_row(ui: &mut Ui, title: &str, sub: &str, value: &mut bool, accent: Color32) {
-    let (r, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 46.0), egui::Sense::hover());
+    let (r, _) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 46.0), egui::Sense::hover());
     let p = ui.painter();
-    p.text(egui::pos2(r.left(), r.center().y - 8.0), egui::Align2::LEFT_CENTER, title, egui::FontId::proportional(14.5), crate::design::TEXT);
-    p.text(egui::pos2(r.left(), r.center().y + 10.0), egui::Align2::LEFT_CENTER, sub, egui::FontId::proportional(12.0), crate::design::TEXT_DIM);
-    let sw = egui::Rect::from_center_size(egui::pos2(r.right() - 24.0, r.center().y), egui::vec2(44.0, 24.0));
-    crate::design::switch(ui, sw, value, accent, egui::Id::unique(("simple-switch", title)));
+    p.text(
+        egui::pos2(r.left(), r.center().y - 8.0),
+        egui::Align2::LEFT_CENTER,
+        title,
+        egui::FontId::proportional(14.5),
+        crate::design::TEXT,
+    );
+    p.text(
+        egui::pos2(r.left(), r.center().y + 10.0),
+        egui::Align2::LEFT_CENTER,
+        sub,
+        egui::FontId::proportional(12.0),
+        crate::design::TEXT_DIM,
+    );
+    let sw = egui::Rect::from_center_size(
+        egui::pos2(r.right() - 24.0, r.center().y),
+        egui::vec2(44.0, 24.0),
+    );
+    crate::design::switch(
+        ui,
+        sw,
+        value,
+        accent,
+        egui::Id::unique(("simple-switch", title)),
+    );
 }
 
 /// Label on the left, a segmented pill control on the right.
-fn segmented<T: PartialEq + Copy>(ui: &mut Ui, title: &str, value: &mut T, options: &[(T, &str)], accent: Color32) {
-    let (r, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 42.0), egui::Sense::hover());
-    ui.painter().text(egui::pos2(r.left(), r.center().y), egui::Align2::LEFT_CENTER, title, egui::FontId::proportional(14.5), crate::design::TEXT);
+fn segmented<T: PartialEq + Copy>(
+    ui: &mut Ui,
+    title: &str,
+    value: &mut T,
+    options: &[(T, &str)],
+    accent: Color32,
+) {
+    let (r, _) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 42.0), egui::Sense::hover());
+    ui.painter().text(
+        egui::pos2(r.left(), r.center().y),
+        egui::Align2::LEFT_CENTER,
+        title,
+        egui::FontId::proportional(14.5),
+        crate::design::TEXT,
+    );
     let font = egui::FontId::proportional(13.0);
     let widths: Vec<f32> = options
         .iter()
-        .map(|(_, l)| ui.painter().layout_no_wrap(l.to_string(), font.clone(), Color32::WHITE).size().x + 26.0)
+        .map(|(_, l)| {
+            ui.painter()
+                .layout_no_wrap(l.to_string(), font.clone(), Color32::WHITE)
+                .size()
+                .x
+                + 26.0
+        })
         .collect();
     let total: f32 = widths.iter().sum::<f32>() + 6.0;
-    let bar = egui::Rect::from_min_size(egui::pos2(r.right() - total, r.center().y - 16.0), egui::vec2(total, 32.0));
-    ui.painter().rect_filled(bar, 16, Color32::from_white_alpha(14));
+    let bar = egui::Rect::from_min_size(
+        egui::pos2(r.right() - total, r.center().y - 16.0),
+        egui::vec2(total, 32.0),
+    );
+    ui.painter()
+        .rect_filled(bar, 16, Color32::from_white_alpha(14));
     let mut x = bar.left() + 3.0;
     for ((v, label), w) in options.iter().zip(widths) {
         let seg = egui::Rect::from_min_size(egui::pos2(x, bar.top() + 3.0), egui::vec2(w, 26.0));
-        let resp = ui.interact(seg, egui::Id::unique(("seg", title, label)), egui::Sense::click());
+        let resp = ui.interact(
+            seg,
+            egui::Id::unique(("seg", title, label)),
+            egui::Sense::click(),
+        );
         let on = *value == *v;
         if on {
             ui.painter().rect_filled(seg, 13, accent);
         } else if resp.hovered() {
-            ui.painter().rect_filled(seg, 13, Color32::from_white_alpha(18));
+            ui.painter()
+                .rect_filled(seg, 13, Color32::from_white_alpha(18));
         }
-        ui.painter().text(seg.center(), egui::Align2::CENTER_CENTER, *label, font.clone(), if on { Color32::WHITE } else { crate::design::TEXT });
+        ui.painter().text(
+            seg.center(),
+            egui::Align2::CENTER_CENTER,
+            *label,
+            font.clone(),
+            if on {
+                Color32::WHITE
+            } else {
+                crate::design::TEXT
+            },
+        );
         if resp.clicked() {
             *value = *v;
         }
@@ -334,10 +551,26 @@ fn segmented<T: PartialEq + Copy>(ui: &mut Ui, title: &str, value: &mut T, optio
 }
 
 fn slider_row(ui: &mut Ui, title: &str, value: f32, accent: Color32) -> Option<f32> {
-    let (r, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 42.0), egui::Sense::hover());
-    ui.painter().text(egui::pos2(r.left(), r.center().y), egui::Align2::LEFT_CENTER, title, egui::FontId::proportional(14.5), crate::design::TEXT);
-    let track = egui::Rect::from_min_size(egui::pos2(r.right() - 240.0, r.center().y - 5.0), egui::vec2(232.0, 10.0));
-    crate::design::slider(ui, track, value, accent, egui::Id::unique(("simple-slider", title)))
+    let (r, _) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 42.0), egui::Sense::hover());
+    ui.painter().text(
+        egui::pos2(r.left(), r.center().y),
+        egui::Align2::LEFT_CENTER,
+        title,
+        egui::FontId::proportional(14.5),
+        crate::design::TEXT,
+    );
+    let track = egui::Rect::from_min_size(
+        egui::pos2(r.right() - 240.0, r.center().y - 5.0),
+        egui::vec2(232.0, 10.0),
+    );
+    crate::design::slider(
+        ui,
+        track,
+        value,
+        accent,
+        egui::Id::unique(("simple-slider", title)),
+    )
 }
 
 fn swatches(ui: &mut Ui, accent: &mut [u8; 3]) {
@@ -352,16 +585,35 @@ fn swatches(ui: &mut Ui, accent: &mut [u8; 3]) {
         [48, 209, 88],
         [100, 210, 255],
     ];
-    let (r, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 42.0), egui::Sense::hover());
-    ui.painter().text(egui::pos2(r.left(), r.center().y), egui::Align2::LEFT_CENTER, "Accent colour", egui::FontId::proportional(14.5), crate::design::TEXT);
+    let (r, _) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 42.0), egui::Sense::hover());
+    ui.painter().text(
+        egui::pos2(r.left(), r.center().y),
+        egui::Align2::LEFT_CENTER,
+        "Accent colour",
+        egui::FontId::proportional(14.5),
+        crate::design::TEXT,
+    );
     for (i, c) in COLORS.iter().enumerate() {
-        let center = egui::pos2(r.right() - 14.0 - (COLORS.len() - 1 - i) as f32 * 32.0, r.center().y);
+        let center = egui::pos2(
+            r.right() - 14.0 - (COLORS.len() - 1 - i) as f32 * 32.0,
+            r.center().y,
+        );
         let hit = egui::Rect::from_center_size(center, egui::Vec2::splat(28.0));
-        let resp = ui.interact(hit, egui::Id::unique(("swatch-simple", i)), egui::Sense::click());
+        let resp = ui.interact(
+            hit,
+            egui::Id::unique(("swatch-simple", i)),
+            egui::Sense::click(),
+        );
         if *accent == *c {
-            ui.painter().circle_stroke(center, 13.0, egui::Stroke::new(2.0, Color32::WHITE));
+            ui.painter()
+                .circle_stroke(center, 13.0, egui::Stroke::new(2.0, Color32::WHITE));
         }
-        ui.painter().circle_filled(center, if resp.hovered() { 10.5 } else { 9.5 }, Color32::from_rgb(c[0], c[1], c[2]));
+        ui.painter().circle_filled(
+            center,
+            if resp.hovered() { 10.5 } else { 9.5 },
+            Color32::from_rgb(c[0], c[1], c[2]),
+        );
         if resp.clicked() {
             *accent = *c;
         }
@@ -372,10 +624,18 @@ fn swatches(ui: &mut Ui, accent: &mut [u8; 3]) {
 fn section(ui: &mut Ui, title: &str) {
     ui.add_space(16.0);
     let accent = ui.visuals().selection.bg_fill;
-    let resp = ui.label(RichText::new(title.to_uppercase()).size(11.5).strong().color(crate::design::TEXT_DIM));
+    let resp = ui.label(
+        RichText::new(title.to_uppercase())
+            .size(11.5)
+            .strong()
+            .color(crate::design::TEXT_DIM),
+    );
     let r = resp.rect;
     ui.painter().rect_filled(
-        egui::Rect::from_min_size(egui::pos2(r.left(), r.bottom() + 3.0), egui::vec2(r.width().min(28.0), 2.0)),
+        egui::Rect::from_min_size(
+            egui::pos2(r.left(), r.bottom() + 3.0),
+            egui::vec2(r.width().min(28.0), 2.0),
+        ),
         1,
         accent,
     );
@@ -540,7 +800,10 @@ fn dock(d: &mut DockCfg, ui: &mut Ui) {
 
     section(ui, "Contents");
     ui.checkbox(&mut d.show_launchpad, "Show Launchpad");
-    ui.checkbox(&mut d.show_control_center, "Show Control Center (Wi-Fi, sound, power)");
+    ui.checkbox(
+        &mut d.show_control_center,
+        "Show Control Center (Wi-Fi, sound, power)",
+    );
     ui.checkbox(
         &mut d.show_running_apps,
         "Show running apps that aren't kept in the dock",
@@ -560,7 +823,7 @@ fn dock(d: &mut DockCfg, ui: &mut Ui) {
 }
 
 fn clock(app: &mut Mirage, ui: &mut Ui) {
-    use crate::config::{ClockCfg, ClockFont, ClockLine, DateStyle};
+    use crate::config::{ClockCfg, ClockLine, DateStyle};
     let accent = crate::design::accent(app.cfg.appearance.accent);
     let c = &mut app.cfg.clock;
     ui.checkbox(&mut c.enabled, "Show the clock on my desktop");
@@ -614,16 +877,38 @@ fn clock(app: &mut Mirage, ui: &mut Ui) {
 
         section(ui, "Colour");
         ui.checkbox(&mut c.use_accent, "Use my accent colour for every line");
-        ui.checkbox(&mut c.shadow, "Soft shadow (easier to read on light wallpapers)");
+        ui.checkbox(
+            &mut c.shadow,
+            "Soft shadow (easier to read on light wallpapers)",
+        );
 
         let line_ui = |ui: &mut Ui, name: &str, l: &mut ClockLine, use_accent: bool| {
             section(ui, name);
             ui.checkbox(&mut l.enabled, format!("Show the {}", name.to_lowercase()));
             ui.add_enabled_ui(l.enabled, |ui| {
                 row(ui, "Font", |ui| {
-                    ui.selectable_value(&mut l.font, ClockFont::Anurati, "Anurati");
-                    ui.selectable_value(&mut l.font, ClockFont::Poppins, "Poppins");
-                    ui.selectable_value(&mut l.font, ClockFont::SegoeUi, "Segoe UI");
+                    // Each name is shown in its own font.
+                    let current = crate::theme::CLOCK_FONTS
+                        .iter()
+                        .find(|f| f.font == l.font)
+                        .map(|f| f.label)
+                        .unwrap_or("Poppins");
+                    ComboBox::from_id_salt(("clock-font", name))
+                        .selected_text(
+                            RichText::new(current)
+                                .family(crate::theme::clock_family(l.font))
+                                .size(15.0),
+                        )
+                        .width(220.0)
+                        .height(420.0)
+                        .show_ui(ui, |ui| {
+                            for f in crate::theme::CLOCK_FONTS {
+                                let text = RichText::new(f.label)
+                                    .family(crate::theme::clock_family(f.font))
+                                    .size(17.0);
+                                ui.selectable_value(&mut l.font, f.font, text);
+                            }
+                        });
                 });
                 row(ui, "Size", |ui| {
                     ui.add(Slider::new(&mut l.size, 0.0..=1.0).show_value(false));
@@ -633,8 +918,16 @@ fn clock(app: &mut Mirage, ui: &mut Ui) {
                 });
                 if !use_accent {
                     row(ui, "Colour", |ui| {
-                        let mut col = Color32::from_rgba_unmultiplied(l.color[0], l.color[1], l.color[2], l.color[3]);
-                        if egui::color_picker::color_edit_button_srgba(ui, &mut col, egui::color_picker::Alpha::OnlyBlend).changed() {
+                        let mut col = Color32::from_rgba_unmultiplied(
+                            l.color[0], l.color[1], l.color[2], l.color[3],
+                        );
+                        if egui::color_picker::color_edit_button_srgba(
+                            ui,
+                            &mut col,
+                            egui::color_picker::Alpha::OnlyBlend,
+                        )
+                        .changed()
+                        {
                             l.color = col.to_srgba_unmultiplied();
                         }
                     });
@@ -653,7 +946,10 @@ fn clock(app: &mut Mirage, ui: &mut Ui) {
         ui.add_space(12.0);
         if ui.button("Reset clock to the original look").clicked() {
             let enabled = c.enabled;
-            *c = ClockCfg { enabled, ..Default::default() };
+            *c = ClockCfg {
+                enabled,
+                ..Default::default()
+            };
         }
     });
 }
@@ -663,13 +959,37 @@ pub fn clock_preview(ui: &mut Ui, c: &crate::config::ClockCfg, accent: Color32, 
     let w = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(egui::vec2(w, height), egui::Sense::hover());
     let painter = ui.painter().with_clip_rect(rect);
-    crate::design::gradient(&painter, rect, Color32::from_rgb(92, 78, 176), Color32::from_rgb(52, 40, 110));
-    crate::design::glow(&painter, rect.center() + egui::vec2(rect.width() * 0.25, 0.0), rect.height(), Color32::from_rgb(200, 120, 220));
-    ui.painter().rect_stroke(rect, 12, egui::Stroke::new(1.0, crate::design::CARD_BORDER), egui::StrokeKind::Inside);
+    crate::design::gradient(
+        &painter,
+        rect,
+        Color32::from_rgb(92, 78, 176),
+        Color32::from_rgb(52, 40, 110),
+    );
+    crate::design::glow(
+        &painter,
+        rect.center() + egui::vec2(rect.width() * 0.25, 0.0),
+        rect.height(),
+        Color32::from_rgb(200, 120, 220),
+    );
+    ui.painter().rect_stroke(
+        rect,
+        12,
+        egui::Stroke::new(1.0, crate::design::CARD_BORDER),
+        egui::StrokeKind::Inside,
+    );
     // Scale as if this card were a screen of the same height.
     let ppp = ui.ctx().pixels_per_point();
     let screen_px = rect.height() * ppp * 2.2;
-    let _ = crate::clock::paint(&painter, rect, c, accent, screen_px, ppp, c.x, &chrono::Local::now());
+    let _ = crate::clock::paint(
+        &painter,
+        rect,
+        c,
+        accent,
+        screen_px,
+        ppp,
+        c.x,
+        &chrono::Local::now(),
+    );
 }
 
 fn launchpad(l: &mut LaunchpadCfg, ui: &mut Ui) {
@@ -1064,6 +1384,12 @@ fn about(app: &mut Mirage, ui: &mut Ui) {
         {
             app.actions.push(Action::Quit);
         }
+        if ui
+            .button(RichText::new("Uninstall Mirage…").color(Color32::from_rgb(255, 90, 80)))
+            .clicked()
+        {
+            app.actions.push(Action::Uninstall);
+        }
     });
     ui.add_space(14.0);
     ui.label(RichText::new("If Mirage is ever force-closed and your taskbar stays hidden, run:  mirage.exe --restore-taskbar").weak());
@@ -1119,7 +1445,12 @@ pub fn preset_previews(app: &mut Mirage, preset: &str) -> Vec<Option<egui::Textu
         "org.gnome.Calendar",
         "accessories-calculator",
     ];
-    const LOGOS: [&str; 4] = ["logos:discord-icon", "logos:chrome", "logos:spotify-icon", "logos:steam-icon"];
+    const LOGOS: [&str; 4] = [
+        "logos:discord-icon",
+        "logos:chrome",
+        "logos:spotify-icon",
+        "logos:steam-icon",
+    ];
     match preset {
         "logos" => LOGOS.iter().map(|l| app.logo_icon(l)).collect(),
         "original" => {
@@ -1135,7 +1466,9 @@ pub fn preset_previews(app: &mut Mirage, preset: &str) -> Vec<Option<egui::Textu
         }
         _ => GENERIC
             .iter()
-            .map(|name| crate::themes::resolve(preset, name).and_then(|real| app.theme_icon(preset, &real)))
+            .map(|name| {
+                crate::themes::resolve(preset, name).and_then(|real| app.theme_icon(preset, &real))
+            })
             .collect(),
     }
 }
@@ -1177,15 +1510,29 @@ fn preset_grid(app: &mut Mirage, ui: &mut Ui) {
                 egui::vec2(card_w, card_h),
             );
             let selected = *id == current;
-            let resp = crate::design::card(ui, r, Some(egui::Id::unique(("preset", id.as_str()))), selected, accent);
+            let resp = crate::design::card(
+                ui,
+                r,
+                Some(egui::Id::unique(("preset", id.as_str()))),
+                selected,
+                accent,
+            );
             let previews = preset_previews(app, id);
             let p = ui.painter();
             let icon = ((card_w - 32.0 - 3.0 * 8.0) / 4.0).min(44.0);
             for (i, tex) in previews.iter().enumerate() {
-                let ir = egui::Rect::from_min_size(r.min + egui::vec2(16.0 + i as f32 * (icon + 8.0), 16.0), egui::Vec2::splat(icon));
+                let ir = egui::Rect::from_min_size(
+                    r.min + egui::vec2(16.0 + i as f32 * (icon + 8.0), 16.0),
+                    egui::Vec2::splat(icon),
+                );
                 match tex {
                     Some(t) => {
-                        p.image(*t, ir, egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)), Color32::WHITE);
+                        p.image(
+                            *t,
+                            ir,
+                            egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                            Color32::WHITE,
+                        );
                     }
                     None => {
                         p.rect_filled(ir.shrink(2.0), 10, Color32::from_white_alpha(14));
@@ -1193,7 +1540,13 @@ fn preset_grid(app: &mut Mirage, ui: &mut Ui) {
                 }
             }
             if previews.is_empty() {
-                p.text(r.min + egui::vec2(18.0, 16.0 + icon / 2.0), egui::Align2::LEFT_CENTER, "Aa", egui::FontId::proportional(30.0), crate::design::TEXT_DIM);
+                p.text(
+                    r.min + egui::vec2(18.0, 16.0 + icon / 2.0),
+                    egui::Align2::LEFT_CENTER,
+                    "Aa",
+                    egui::FontId::proportional(30.0),
+                    crate::design::TEXT_DIM,
+                );
             }
             p.text(
                 egui::pos2(r.left() + 16.0, r.top() + 84.0),
@@ -1211,11 +1564,21 @@ fn preset_grid(app: &mut Mirage, ui: &mut Ui) {
             job.wrap.max_rows = 2;
             job.wrap.overflow_character = Some('…');
             let g = p.layout_job(job);
-            p.galley(egui::pos2(r.left() + 16.0, r.top() + 96.0), g, crate::design::TEXT_DIM);
+            p.galley(
+                egui::pos2(r.left() + 16.0, r.top() + 96.0),
+                g,
+                crate::design::TEXT_DIM,
+            );
             if selected {
                 let c = egui::pos2(r.right() - 18.0, r.top() + 18.0);
                 p.circle_filled(c, 10.0, accent);
-                p.text(c, egui::Align2::CENTER_CENTER, "\u{E73E}", egui::FontId::new(10.0, crate::theme::icons()), Color32::WHITE);
+                p.text(
+                    c,
+                    egui::Align2::CENTER_CENTER,
+                    "\u{E73E}",
+                    egui::FontId::new(10.0, crate::theme::icons()),
+                    Color32::WHITE,
+                );
             }
             if resp.map(|r| r.clicked()).unwrap_or(false) && !app.settings.icon_busy {
                 start_preset(app, id);

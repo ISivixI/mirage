@@ -12,10 +12,14 @@ use windows::Win32::Foundation::{LPARAM, RECT};
 use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC, HMONITOR};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
-use windows::Win32::NetworkManagement::IpHelper::{GetAdaptersAddresses, GAA_FLAG_INCLUDE_GATEWAYS, IP_ADAPTER_ADDRESSES_LH};
+use windows::Win32::NetworkManagement::IpHelper::{
+    GetAdaptersAddresses, GAA_FLAG_INCLUDE_GATEWAYS, IP_ADAPTER_ADDRESSES_LH,
+};
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::Networking::WinSock::AF_UNSPEC;
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED,
+};
 
 pub fn com_init_mta() {
     unsafe {
@@ -25,9 +29,14 @@ pub fn com_init_mta() {
 
 fn endpoint_volume() -> Option<IAudioEndpointVolume> {
     unsafe {
-        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let device = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia).ok()?;
-        device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None).ok()
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let device = enumerator
+            .GetDefaultAudioEndpoint(eRender, eMultimedia)
+            .ok()?;
+        device
+            .Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
+            .ok()
     }
 }
 
@@ -96,7 +105,12 @@ unsafe extern "system" fn collect_monitor(h: HMONITOR, _: HDC, _: *mut RECT, lp:
 fn detect() -> Backend {
     let mut hmons: Vec<HMONITOR> = Vec::new();
     unsafe {
-        let _ = EnumDisplayMonitors(None, None, Some(collect_monitor), LPARAM(&mut hmons as *mut _ as isize));
+        let _ = EnumDisplayMonitors(
+            None,
+            None,
+            Some(collect_monitor),
+            LPARAM(&mut hmons as *mut _ as isize),
+        );
     }
     let mut all: Vec<PHYSICAL_MONITOR> = Vec::new();
     let mut ddc = Vec::new();
@@ -114,8 +128,19 @@ fn detect() -> Backend {
                 let (mut cur, mut max) = (0u32, 0u32);
                 // Monitors are slow and sometimes miss a request: try twice.
                 for _ in 0..2 {
-                    if GetVCPFeatureAndVCPFeatureReply(m.hPhysicalMonitor, VCP_BRIGHTNESS, None, &mut cur, Some(&mut max)) != 0 && max > 0 {
-                        ddc.push(DdcMonitor { handle: m.hPhysicalMonitor, max });
+                    if GetVCPFeatureAndVCPFeatureReply(
+                        m.hPhysicalMonitor,
+                        VCP_BRIGHTNESS,
+                        None,
+                        &mut cur,
+                        Some(&mut max),
+                    ) != 0
+                        && max > 0
+                    {
+                        ddc.push(DdcMonitor {
+                            handle: m.hPhysicalMonitor,
+                            max,
+                        });
                         break;
                     }
                     std::thread::sleep(std::time::Duration::from_millis(40));
@@ -164,7 +189,14 @@ pub fn brightness() -> Option<f32> {
     with_backend(|b| match b {
         Backend::Ddc(mons, _) => mons.iter().find_map(|m| unsafe {
             let (mut cur, mut max) = (0u32, 0u32);
-            (GetVCPFeatureAndVCPFeatureReply(m.handle, VCP_BRIGHTNESS, None, &mut cur, Some(&mut max)) != 0 && max > 0)
+            (GetVCPFeatureAndVCPFeatureReply(
+                m.handle,
+                VCP_BRIGHTNESS,
+                None,
+                &mut cur,
+                Some(&mut max),
+            ) != 0
+                && max > 0)
                 .then(|| cur.min(max) as f32 / max as f32)
         }),
         Backend::Wmi => wmi_get(),
@@ -203,12 +235,19 @@ fn powershell(script: &str) -> Option<String> {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
     let out = cmd.output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 fn wmi_get() -> Option<f32> {
     let s = powershell("(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1).CurrentBrightness")?;
-    s.lines().next()?.trim().parse::<f32>().ok().map(|v| (v / 100.0).clamp(0.0, 1.0))
+    s.lines()
+        .next()?
+        .trim()
+        .parse::<f32>()
+        .ok()
+        .map(|v| (v / 100.0).clamp(0.0, 1.0))
 }
 
 fn wmi_set(level: f32) {
@@ -284,11 +323,23 @@ pub fn network() -> Network {
     unsafe {
         let mut size = 16 * 1024u32;
         let mut buf = vec![0u8; size as usize];
-        let mut r = GetAdaptersAddresses(AF_UNSPEC.0 as u32, GAA_FLAG_INCLUDE_GATEWAYS, None, Some(buf.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH), &mut size);
+        let mut r = GetAdaptersAddresses(
+            AF_UNSPEC.0 as u32,
+            GAA_FLAG_INCLUDE_GATEWAYS,
+            None,
+            Some(buf.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH),
+            &mut size,
+        );
         if r == 111 {
             // ERROR_BUFFER_OVERFLOW
             buf = vec![0u8; size as usize];
-            r = GetAdaptersAddresses(AF_UNSPEC.0 as u32, GAA_FLAG_INCLUDE_GATEWAYS, None, Some(buf.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH), &mut size);
+            r = GetAdaptersAddresses(
+                AF_UNSPEC.0 as u32,
+                GAA_FLAG_INCLUDE_GATEWAYS,
+                None,
+                Some(buf.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH),
+                &mut size,
+            );
         }
         if r != 0 {
             return Network::Disconnected;
@@ -300,7 +351,9 @@ pub fn network() -> Network {
             if a.OperStatus == IfOperStatusUp && !a.FirstGatewayAddress.is_null() {
                 let name = a.FriendlyName.to_string().unwrap_or_default();
                 match a.IfType {
-                    IF_TYPE_ETHERNET if best == Network::Disconnected => best = Network::Wired(name),
+                    IF_TYPE_ETHERNET if best == Network::Disconnected => {
+                        best = Network::Wired(name)
+                    }
                     IF_TYPE_WIFI => best = Network::WiFi(name),
                     _ => {}
                 }

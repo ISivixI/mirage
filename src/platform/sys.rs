@@ -30,10 +30,9 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON,
-    keybd_event, RegisterHotKey, SendInput, UnregisterHotKey, HOT_KEY_MODIFIERS, INPUT, INPUT_0,
-    INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOD_ALT, MOD_CONTROL,
-    MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, VIRTUAL_KEY, VK_MENU,
+    keybd_event, GetAsyncKeyState, RegisterHotKey, SendInput, UnregisterHotKey, HOT_KEY_MODIFIERS,
+    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOD_ALT,
+    MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, VIRTUAL_KEY, VK_LBUTTON, VK_MENU, VK_RBUTTON,
 };
 use windows::Win32::UI::Shell::{SHAppBarMessage, ShellExecuteW, APPBARDATA};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -98,7 +97,9 @@ pub fn primary_monitor() -> Monitor {
 
 /// Whether the left or right mouse button is currently held, anywhere on screen.
 pub fn mouse_down() -> bool {
-    unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) < 0 || GetAsyncKeyState(VK_RBUTTON.0 as i32) < 0 }
+    unsafe {
+        GetAsyncKeyState(VK_LBUTTON.0 as i32) < 0 || GetAsyncKeyState(VK_RBUTTON.0 as i32) < 0
+    }
 }
 
 pub fn cursor_pos() -> (i32, i32) {
@@ -764,6 +765,25 @@ pub fn set_menu_theme(dark: bool) {
 // Dialogs
 // ---------------------------------------------------------------------------
 
+/// Deletes `path` a few seconds after this process exits (used to remove mirage.exe).
+pub fn delete_after_exit(path: &std::path::Path) {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = std::process::Command::new("cmd.exe");
+        cmd.arg("/C").raw_arg(format!(
+            "ping -n 4 127.0.0.1 >nul & del /f /q \"{}\"",
+            path.display()
+        ));
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        const DETACHED_PROCESS: u32 = 0x0000_0008;
+        cmd.creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS);
+        let _ = cmd.spawn();
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = path;
+}
+
 pub fn confirm(title: &str, text: &str) -> bool {
     let t = HSTRING::from(title);
     let m = HSTRING::from(text);
@@ -1120,7 +1140,9 @@ pub fn appbar_release_all() {
 /// (physical px, window-relative). Everything outside is click-through without making
 /// the window "layered", which would force OpenGL drawing onto a slow path.
 pub fn set_window_region(h: Hwnd, rects: &[[i32; 4]]) {
-    use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, SetWindowRgn, HGDIOBJ, RGN_OR};
+    use windows::Win32::Graphics::Gdi::{
+        CombineRgn, CreateRectRgn, DeleteObject, SetWindowRgn, HGDIOBJ, RGN_OR,
+    };
     unsafe {
         let total = CreateRectRgn(0, 0, 0, 0);
         for r in rects {

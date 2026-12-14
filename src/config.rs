@@ -193,6 +193,18 @@ pub enum ClockFont {
     Anurati,
     Poppins,
     SegoeUi,
+    SegoeUiLight,
+    Bahnschrift,
+    Consolas,
+    Orbitron,
+    Michroma,
+    Audiowide,
+    BebasNeue,
+    Righteous,
+    Quicksand,
+    SpaceMono,
+    MajorMono,
+    Monoton,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
