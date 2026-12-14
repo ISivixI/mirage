@@ -5,10 +5,15 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
+    // The manifest below is embedded as a resource; stop the MSVC linker from
+    // generating a second one.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/MANIFEST:NO");
+    }
     let mut res = winresource::WindowsResource::new();
     res.set_icon("assets/mirage.ico")
         .set("ProductName", "Mirage")
-        .set("FileDescription", "Mirage — macOS-style dock, menu bar and Launchpad")
+        .set("FileDescription", "Mirage — macOS-style dock, Launchpad, Control Center and clock")
         .set("CompanyName", "Mirage")
         .set_manifest(
             r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

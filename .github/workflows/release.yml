@@ -7,6 +7,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach mirage.exe to (leave empty to only build)"
+        required: false
 
 permissions:
   contents: write
@@ -25,9 +29,9 @@ jobs:
         with:
           name: mirage
           path: target/release/mirage.exe
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Attach to release
+        if: github.event_name == 'release' || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.release.tag_name || inputs.tag }}
           files: target/release/mirage.exe
-          generate_release_notes: true
