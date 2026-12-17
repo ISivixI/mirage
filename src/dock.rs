@@ -167,7 +167,9 @@ pub fn show(app: &mut Mirage, ui: &mut Ui) -> [i32; 4] {
             axis.cross_of(p) <= 3.0 && m >= span.0 - s && m <= span.1 + s
         })
         .unwrap_or(false);
-    if cfg.autohide {
+    // Auto-hide, either always or while a maximized window is in use (like macOS).
+    let auto = cfg.autohide || (cfg.hide_when_maximized && app.live.fg_maximized);
+    if auto {
         if hovering || at_edge || app.show_launchpad || app.control.open {
             app.dock.hidden = false;
             app.dock.leave_since = None;

@@ -311,6 +311,13 @@ fn simple(app: &mut Mirage, ui: &mut Ui, accent: Color32) {
                                     &mut d.autohide,
                                     accent,
                                 );
+                                toggle_row(
+                                    ui,
+                                    "Hide for maximized apps",
+                                    "Maximized and fullscreen apps get the whole screen",
+                                    &mut d.hide_when_maximized,
+                                    accent,
+                                );
                             });
                             simple_card(ui, "Icon style", |ui| {
                                 preset_grid(app, ui);
@@ -785,6 +792,10 @@ fn dock(d: &mut DockCfg, ui: &mut Ui) {
 
     section(ui, "Behaviour");
     ui.checkbox(&mut d.autohide, "Automatically hide and show the dock");
+    ui.checkbox(
+        &mut d.hide_when_maximized,
+        "Hide the dock while a maximized window is in use (the app gets the whole screen)",
+    );
     ui.add_enabled_ui(d.autohide, |ui| {
         row(ui, "Hide delay", |ui| {
             ui.add(Slider::new(&mut d.autohide_delay_ms, 0..=2000).suffix(" ms"));

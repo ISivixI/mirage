@@ -982,6 +982,10 @@ impl Mirage {
             .shared
             .hide_in_fullscreen
             .store(g.hide_in_fullscreen, Ordering::Relaxed);
+        {
+            let m = self.monitor;
+            *self.services.shared.dock_monitor.lock().unwrap() = [m.x, m.y, m.x + m.w, m.y + m.h];
+        }
 
         if self.applied.menu_dark != Some(self.palette.dark) {
             sys::set_menu_theme(self.palette.dark);
@@ -1006,7 +1010,9 @@ impl Mirage {
             let managed = g.taskbar_mode != TaskbarMode::Keep && g.reserve_space;
             // (The top menu bar was removed; nothing is reserved at the top any more.)
             let want_mb: Option<(u32, i32)> = None;
-            let want_dock = (managed && !d.autohide).then(|| {
+            // While a maximized window is in use, the dock hides and its space goes to the app.
+            let maximized_hide = d.hide_when_maximized && self.live.fg_maximized;
+            let want_dock = (managed && !d.autohide && !maximized_hide).then(|| {
                 let t = (self.dock_reserved_pts() * ppp).round() as i32;
                 let edge = match d.position {
                     Edge::Bottom => sys::EDGE_BOTTOM,

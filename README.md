@@ -134,6 +134,8 @@ Apps: rename apps, set a custom icon for any app (PNG, ICO, JPG, BMP or WebP), h
 
 General: what happens to the Windows taskbar (hide, auto-hide or leave alone), start at sign-in, keeping maximized windows clear of the dock, and hiding Mirage while a fullscreen game or video is in front.
 
+**Maximized and fullscreen apps get the whole screen.** When the window you're using is maximized (the ☐ button), the dock slides away and the app fills the screen. Push the pointer to the screen edge to bring the dock back, like on a Mac. Fullscreen games, videos and F11 hide the dock completely. Both only apply to the dock's own screen. To turn this off, use "Hide for maximized apps" in Settings.
+
 ## Icon
 
 The app icon (a sunset with its mirage reflected on the horizon) lives in `assets/`. `assets/themes/` holds each icon theme's list of icon names, used to match apps without asking GitHub. `assets/make_icon.py` redraws it; `build.rs` embeds `assets/mirage.ico` into the exe.

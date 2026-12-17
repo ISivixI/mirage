@@ -34,7 +34,10 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOD_ALT,
     MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, VIRTUAL_KEY, VK_LBUTTON, VK_MENU, VK_RBUTTON,
 };
-use windows::Win32::UI::Shell::{SHAppBarMessage, ShellExecuteW, APPBARDATA};
+use windows::Win32::UI::Shell::{
+    SHAppBarMessage, SHQueryUserNotificationState, ShellExecuteW, APPBARDATA, QUNS_BUSY,
+    QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Window handles cross thread boundaries as plain integers.
@@ -369,6 +372,50 @@ pub fn foreground() -> Hwnd {
 
 pub fn is_window(h: Hwnd) -> bool {
     unsafe { IsWindow(Some(hwnd(h))).as_bool() }
+}
+
+/// Windows' own answer to "is a fullscreen app running?" (games in exclusive
+/// fullscreen, presentations, fullscreen videos). Catches cases the rect check misses.
+pub fn fullscreen_app_running() -> bool {
+    unsafe {
+        match SHQueryUserNotificationState() {
+            Ok(s) => {
+                s == QUNS_BUSY || s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE
+            }
+            Err(_) => false,
+        }
+    }
+}
+
+/// The monitor a window is on, [left, top, right, bottom].
+pub fn window_monitor(h: Hwnd) -> Option<[i32; 4]> {
+    unsafe {
+        let hm = MonitorFromWindow(hwnd(h), MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !GetMonitorInfoW(hm, &mut mi).as_bool() {
+            return None;
+        }
+        let r = mi.rcMonitor;
+        Some([r.left, r.top, r.right, r.bottom])
+    }
+}
+
+/// A visible, maximized window (the ☐ button), not the desktop or a taskbar.
+pub fn is_maximized(h: Hwnd) -> bool {
+    if h == 0 {
+        return false;
+    }
+    let wh = hwnd(h);
+    if matches!(
+        class_name(wh).as_str(),
+        "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+    ) {
+        return false;
+    }
+    unsafe { IsZoomed(wh).as_bool() && IsWindowVisible(wh).as_bool() && !IsIconic(wh).as_bool() }
 }
 
 /// True when `h` covers its whole monitor (borderless/exclusive fullscreen games, videos).

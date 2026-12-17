@@ -16,6 +16,8 @@ pub struct Live {
     /// Last foreground window that isn't one of Mirage's own surfaces.
     pub last_external_fg: Hwnd,
     pub fullscreen: bool,
+    /// The window you're using is maximized on the dock's screen.
+    pub fg_maximized: bool,
     pub battery: Option<(u8, bool)>,
 }
 
@@ -48,6 +50,8 @@ pub struct Shared {
     /// Dock + menu bar windows, hidden while a fullscreen app has focus.
     pub overlay_windows: Mutex<Vec<Hwnd>>,
     pub hide_in_fullscreen: AtomicBool,
+    /// The dock's monitor, [left, top, right, bottom] in physical pixels.
+    pub dock_monitor: Mutex<[i32; 4]>,
     pub keep_taskbar_hidden: AtomicBool,
     pub hotkey_fired: AtomicBool,
 }
@@ -412,11 +416,19 @@ fn spawn_watcher(shared: Arc<Shared>, ctx: egui::Context) {
                     let windows = sys::list_app_windows();
                     let fg = sys::foreground();
                     let fg_external = fg != 0 && sys::window_pid(fg) != me;
+                    let dock_mon = *shared.dock_monitor.lock().unwrap();
+                    // Only what happens on the dock's own screen matters.
+                    let on_dock_screen = fg_external && sys::window_monitor(fg) == Some(dock_mon);
                     let fullscreen = shared.hide_in_fullscreen.load(Ordering::Relaxed)
-                        && fg_external
-                        && sys::is_fullscreen(fg);
+                        && on_dock_screen
+                        && (sys::is_fullscreen(fg) || sys::fullscreen_app_running());
                     let mut live = shared.live.lock().unwrap();
                     let mut next = live.clone();
+                    // While one of Mirage's own windows has focus (Launchpad, Settings),
+                    // keep the last answer so the screen doesn't jump around.
+                    if fg_external {
+                        next.fg_maximized = on_dock_screen && !fullscreen && sys::is_maximized(fg);
+                    }
                     next.windows = windows;
                     if fg_external {
                         next.last_external_fg = fg;

@@ -142,6 +142,8 @@ pub struct DockCfg {
     /// How many neighbouring icons the magnification wave reaches.
     pub magnification_range: f32,
     pub autohide: bool,
+    /// Slide away (and give the space to the app) while a maximized window is in use.
+    pub hide_when_maximized: bool,
     pub autohide_delay_ms: u32,
     pub indicator: IndicatorStyle,
     pub show_running_apps: bool,
@@ -170,6 +172,7 @@ impl Default for DockCfg {
             magnification_scale: 1.7,
             magnification_range: 2.6,
             autohide: false,
+            hide_when_maximized: true,
             autohide_delay_ms: 350,
             indicator: IndicatorStyle::Dot,
             show_running_apps: true,
