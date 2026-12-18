@@ -1084,10 +1084,9 @@ impl Mirage {
             sys::ensure_overlay_style(h, true);
         }
         if overlay_changed {
-            let list: Vec<Hwnd> = [self.hwnds.dock, self.hwnds.clock]
-                .into_iter()
-                .flatten()
-                .collect();
+            // Only the dock hides for fullscreen apps: the clock sits under every
+            // window, so a fullscreen app covers it anyway.
+            let list: Vec<Hwnd> = self.hwnds.dock.into_iter().collect();
             *self.services.shared.overlay_windows.lock().unwrap() = list;
         }
 

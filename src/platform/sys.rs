@@ -35,7 +35,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, VIRTUAL_KEY, VK_LBUTTON, VK_MENU, VK_RBUTTON,
 };
 use windows::Win32::UI::Shell::{
-    SHAppBarMessage, SHQueryUserNotificationState, ShellExecuteW, APPBARDATA, QUNS_BUSY,
+    SHAppBarMessage, SHQueryUserNotificationState, ShellExecuteW, APPBARDATA,
     QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -374,17 +374,28 @@ pub fn is_window(h: Hwnd) -> bool {
     unsafe { IsWindow(Some(hwnd(h))).as_bool() }
 }
 
-/// Windows' own answer to "is a fullscreen app running?" (games in exclusive
-/// fullscreen, presentations, fullscreen videos). Catches cases the rect check misses.
+/// Windows' own answer to "is an exclusive-fullscreen game or a presentation
+/// running?". (Its broader "busy" answer is ignored: Windows can report it while the
+/// desktop has focus, e.g. right after minimizing a window.)
 pub fn fullscreen_app_running() -> bool {
     unsafe {
         match SHQueryUserNotificationState() {
-            Ok(s) => {
-                s == QUNS_BUSY || s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE
-            }
+            Ok(s) => s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE,
             Err(_) => false,
         }
     }
+}
+
+/// The desktop, a taskbar, or a minimized window: never "fullscreen" or "maximized".
+pub fn is_desktop_or_minimized(h: Hwnd) -> bool {
+    if h == 0 {
+        return true;
+    }
+    let wh = hwnd(h);
+    matches!(
+        class_name(wh).as_str(),
+        "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+    ) || unsafe { IsIconic(wh).as_bool() || !IsWindowVisible(wh).as_bool() }
 }
 
 /// The monitor a window is on, [left, top, right, bottom].

@@ -47,7 +47,7 @@ pub struct Shared {
     pub live: Mutex<Live>,
     /// Physical-pixel rects; the cursor moving inside one wakes the UI.
     pub hot_rects: Mutex<Vec<[i32; 4]>>,
-    /// Dock + menu bar windows, hidden while a fullscreen app has focus.
+    /// The dock window, hidden while a fullscreen app has focus.
     pub overlay_windows: Mutex<Vec<Hwnd>>,
     pub hide_in_fullscreen: AtomicBool,
     /// The dock's monitor, [left, top, right, bottom] in physical pixels.
@@ -418,7 +418,9 @@ fn spawn_watcher(shared: Arc<Shared>, ctx: egui::Context) {
                     let fg_external = fg != 0 && sys::window_pid(fg) != me;
                     let dock_mon = *shared.dock_monitor.lock().unwrap();
                     // Only what happens on the dock's own screen matters.
-                    let on_dock_screen = fg_external && sys::window_monitor(fg) == Some(dock_mon);
+                    let on_dock_screen = fg_external
+                        && !sys::is_desktop_or_minimized(fg)
+                        && sys::window_monitor(fg) == Some(dock_mon);
                     let fullscreen = shared.hide_in_fullscreen.load(Ordering::Relaxed)
                         && on_dock_screen
                         && (sys::is_fullscreen(fg) || sys::fullscreen_app_running());
