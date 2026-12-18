@@ -1083,12 +1083,7 @@ impl Mirage {
         if let Some(h) = self.hwnds.clock {
             sys::ensure_overlay_style(h, true);
         }
-        if overlay_changed {
-            // Only the dock hides for fullscreen apps: the clock sits under every
-            // window, so a fullscreen app covers it anyway.
-            let list: Vec<Hwnd> = self.hwnds.dock.into_iter().collect();
-            *self.services.shared.overlay_windows.lock().unwrap() = list;
-        }
+        let _ = overlay_changed;
 
         let dock_rect = self.dock_window_rect();
         self.place("dock", self.hwnds.dock, dock_rect);
@@ -1486,6 +1481,12 @@ impl eframe::App for Mirage {
             crate::control::close(self);
             self.set_region(whole);
             launchpad::show(self, ui, lp_t);
+        } else if self.live.fullscreen {
+            // A fullscreen app is in front on the dock's screen: draw nothing and let
+            // every click through. (The window stays open, so nothing else that lives
+            // in Mirage, like the clock, is disturbed.)
+            crate::control::close(self);
+            self.set_region(vec![[0, 0, 0, 0]]);
         } else {
             let mut regions = vec![dock::show(self, ui)];
             if let Some(r) = crate::control::show(self, ui) {

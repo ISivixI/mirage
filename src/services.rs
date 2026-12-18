@@ -47,8 +47,6 @@ pub struct Shared {
     pub live: Mutex<Live>,
     /// Physical-pixel rects; the cursor moving inside one wakes the UI.
     pub hot_rects: Mutex<Vec<[i32; 4]>>,
-    /// The dock window, hidden while a fullscreen app has focus.
-    pub overlay_windows: Mutex<Vec<Hwnd>>,
     pub hide_in_fullscreen: AtomicBool,
     /// The dock's monitor, [left, top, right, bottom] in physical pixels.
     pub dock_monitor: Mutex<[i32; 4]>,
@@ -421,8 +419,12 @@ fn spawn_watcher(shared: Arc<Shared>, ctx: egui::Context) {
                     let on_dock_screen = fg_external
                         && !sys::is_desktop_or_minimized(fg)
                         && sys::window_monitor(fg) == Some(dock_mon);
+                    // Only real app windows (the kind Alt+Tab shows) count: invisible
+                    // full-screen overlays from other apps (Claude, NVIDIA, Discord, Game
+                    // Bar) would otherwise look like a fullscreen app.
                     let fullscreen = shared.hide_in_fullscreen.load(Ordering::Relaxed)
                         && on_dock_screen
+                        && sys::is_real_app_window(fg)
                         && (sys::is_fullscreen(fg) || sys::fullscreen_app_running());
                     let mut live = shared.live.lock().unwrap();
                     let mut next = live.clone();
@@ -447,12 +449,16 @@ fn spawn_watcher(shared: Arc<Shared>, ctx: egui::Context) {
 
                     if fullscreen != hidden_for_fullscreen {
                         hidden_for_fullscreen = fullscreen;
-                        for &h in shared.overlay_windows.lock().unwrap().iter() {
-                            sys::show_window(h, !fullscreen);
+                        // Record what hid the dock, to diagnose any wrong guesses.
+                        if fullscreen {
+                            crate::log::line(&format!(
+                                "dock hidden for fullscreen window: {}",
+                                sys::describe_window(fg)
+                            ));
+                        } else {
+                            crate::log::line("dock shown again");
                         }
-                        if !fullscreen {
-                            ctx.request_repaint();
-                        }
+                        ctx.request_repaint();
                     }
                 }
 

@@ -134,7 +134,11 @@ Apps: rename apps, set a custom icon for any app (PNG, ICO, JPG, BMP or WebP), h
 
 General: what happens to the Windows taskbar (hide, auto-hide or leave alone), start at sign-in, keeping maximized windows clear of the dock, and hiding Mirage while a fullscreen game or video is in front.
 
-**Maximized and fullscreen apps get the whole screen.** When the window you're using is maximized (the ☐ button), the dock slides away and the app fills the screen. Push the pointer to the screen edge to bring the dock back, like on a Mac. Fullscreen games, videos and F11 hide the dock completely. Both only apply to the dock's own screen. To turn this off, use "Hide for maximized apps" in Settings.
+**Maximized and fullscreen apps get the whole screen.** When the window you're using is maximized (the ☐ button), the dock slides away and the app fills the screen. Push the pointer to the screen edge to bring the dock back, like on a Mac. Fullscreen games, videos and F11 hide the dock completely. Both only apply to the dock's own screen. To turn this off, use "Hide for maximized apps" in Settings. Only real app windows count as fullscreen, so invisible overlays (from Claude, NVIDIA, Discord or Game Bar) can't hide the dock.
+
+If you open `mirage.exe` while Mirage is already running (say, an older version that started when you signed in), the copy you just opened takes over.
+
+Mirage keeps a small log at `%LOCALAPPDATA%\Mirage\mirage.log` with the version it started as, any crash, and which window made the dock hide.
 
 ## Icon
 

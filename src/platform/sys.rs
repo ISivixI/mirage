@@ -386,6 +386,30 @@ pub fn fullscreen_app_running() -> bool {
     }
 }
 
+/// A normal app window (the kind Alt+Tab shows), not an overlay or tool window.
+pub fn is_real_app_window(h: Hwnd) -> bool {
+    h != 0 && is_app_window(hwnd(h))
+}
+
+/// One line describing a window, for the log: exe, class, title and rectangle.
+pub fn describe_window(h: Hwnd) -> String {
+    let wh = hwnd(h);
+    let mut r = RECT::default();
+    unsafe {
+        let _ = GetWindowRect(wh, &mut r);
+    }
+    format!(
+        "exe={:?} class={:?} title={:?} rect=[{}, {}, {}, {}]",
+        process_exe(window_pid(h)),
+        class_name(wh),
+        window_title(h),
+        r.left,
+        r.top,
+        r.right,
+        r.bottom
+    )
+}
+
 /// The desktop, a taskbar, or a minimized window: never "fullscreen" or "maximized".
 pub fn is_desktop_or_minimized(h: Hwnd) -> bool {
     if h == 0 {
@@ -573,12 +597,6 @@ pub fn place_on_desktop(h: Hwnd, x: i32, y: i32, w: i32, hgt: i32, moved: bool) 
             f |= SWP_NOMOVE | SWP_NOSIZE;
         }
         let _ = SetWindowPos(wh, Some(after), x, y, w, hgt, f);
-    }
-}
-
-pub fn show_window(h: Hwnd, visible: bool) {
-    unsafe {
-        let _ = ShowWindow(hwnd(h), if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
     }
 }
 
@@ -1073,12 +1091,33 @@ pub fn rebind_hotkey(thread_id: u32) {
 
 /// Returns false if another Mirage is already running.
 pub fn acquire_single_instance() -> bool {
+    use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
     use windows::Win32::System::Threading::CreateMutexW;
     unsafe {
-        let h = CreateMutexW(None, true, w!("Local\\MirageDesktopShell"));
-        // Leak the handle on purpose: it must live as long as the process.
-        h.is_ok() && GetLastError() != ERROR_ALREADY_EXISTS
+        let Ok(h) = CreateMutexW(None, true, w!("Local\\MirageDesktopShell")) else {
+            return false;
+        };
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            // Not ours: let go so a later retry sees it vanish when the owner exits.
+            let _ = CloseHandle(h);
+            return false;
+        }
+        // Keep the handle on purpose: it must live as long as the process.
+        true
+    }
+}
+
+/// Asks another running Mirage to close (it restores the taskbar and saves first).
+pub fn close_other_instance(dock_title: &str) {
+    let me = own_pid();
+    for h in all_top_level() {
+        let r = raw(h);
+        if window_pid(r) != me && window_title(r) == dock_title {
+            unsafe {
+                let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0));
+            }
+        }
     }
 }
 

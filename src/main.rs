@@ -15,6 +15,7 @@ mod discover;
 mod dock;
 mod iconlib;
 mod launchpad;
+mod log;
 mod online;
 mod platform;
 mod services;
@@ -78,8 +79,27 @@ fn main() {
     }
 
     if !sys::acquire_single_instance() {
-        sys::message("Mirage", "Mirage is already running.");
-        return;
+        // Another copy is running (often an older version started at sign-in). The
+        // one just opened takes over: ask the old one to close, then carry on.
+        sys::close_other_instance(app::DOCK_TITLE);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+        let mut got = false;
+        while std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            if sys::acquire_single_instance() {
+                got = true;
+                break;
+            }
+        }
+        if !got {
+            sys::message(
+                "Mirage",
+                "Mirage is already running and couldn't be restarted.",
+            );
+            return;
+        }
+        // The old copy saved its settings as it closed: read them fresh.
+        cfg = Config::load();
     }
 
     // A leftover original state means the last run didn't exit cleanly: undo it first.
@@ -89,7 +109,9 @@ fn main() {
     }
 
     let default_hook = std::panic::take_hook();
+    log::line(&format!("Mirage {} started", env!("CARGO_PKG_VERSION")));
     std::panic::set_hook(Box::new(move |info| {
+        log::line(&format!("crash: {info}"));
         match ORIGINAL_AUTOHIDE.load(Ordering::SeqCst) {
             1 => sys::set_taskbar_autohide(false),
             2 => sys::set_taskbar_autohide(true),
